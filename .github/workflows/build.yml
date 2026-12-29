@@ -45,6 +45,21 @@ permissions:
 
 jobs:
 
+  pretty:
+    runs-on: ubuntu-24.04
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        submodules: true
+        persist-credentials: false
+    - name: Bootstrap
+      timeout-minutes: 25
+      shell: bash ./openthread/script/retry {0}
+      run: ./openthread/script/install-pretty-tools.sh --no-python
+    - name: Check
+      run: |
+        script/make-pretty check
+
   arm-gcc:
     name: arm-gnu-toolchain-${{ matrix.gcc_ver }}
     runs-on: ubuntu-24.04

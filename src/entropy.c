@@ -39,15 +39,13 @@
 #include "platform-bee.h"
 #include "utils/code_utils.h"
 
-void BEE_RandomInit(void)
-{
-}
+void BEE_RandomInit(void) {}
 
 otError otPlatEntropyGet(uint8_t *aOutput, uint16_t aOutputLength)
 {
-    otError error   = OT_ERROR_NONE;
-    uint32_t rnd_num;
-    uint32_t index = 0;
+    otError   error = OT_ERROR_NONE;
+    uint32_t  rnd_num;
+    uint32_t  index = 0;
     uint32_t *pbuf;
     otEXPECT_ACTION(aOutput, error = OT_ERROR_INVALID_ARGS);
     pbuf = (uint32_t *)aOutput;
@@ -72,7 +70,7 @@ otError otPlatEntropyGet(uint8_t *aOutput, uint16_t aOutputLength)
             while (aOutputLength > 0)
             {
                 aOutput[index] = rnd_num & 0xFF;
-                rnd_num = rnd_num >> 8;
+                rnd_num        = rnd_num >> 8;
                 index++;
                 aOutputLength--;
             }
@@ -82,4 +80,3 @@ otError otPlatEntropyGet(uint8_t *aOutput, uint16_t aOutputLength)
 exit:
     return error;
 }
-

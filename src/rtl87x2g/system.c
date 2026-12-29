@@ -31,12 +31,12 @@
  * @brief
  *   This file includes the platform-specific initializers.
  */
-#include "platform-bee.h"
 #include "mac_driver.h"
 #include "mac_driver_mpan.h"
+#include "openthread-system.h"
+#include "platform-bee.h"
 #include <openthread/config.h>
 #include "common/logging.hpp"
-#include "openthread-system.h"
 
 #define OT_PAN_IDX 0
 #if MAX_PAN_NUM > 1
@@ -49,37 +49,34 @@
 #if OPENTHREAD_CONFIG_HEAP_EXTERNAL_ENABLE
 void *SBee2CAlloc(size_t aNum, size_t aSize)
 {
-    //return calloc(aNum, aSize);
+    // return calloc(aNum, aSize);
     return os_mem_zalloc(RAM_TYPE_DATA_ON, aNum * aSize);
 }
 
 void SBee2Free(void *aPtr)
 {
-    //free(aPtr);
+    // free(aPtr);
     os_mem_free(aPtr);
 }
 #endif
 #endif
 
-extern void zbmac_pm_initiate_wakeup(void);
-APP_RAM_TEXT_SECTION void BEE_RadioExternalWakeup(void)
-{
-    zbmac_pm_initiate_wakeup();
-}
+extern void               zbmac_pm_initiate_wakeup(void);
+APP_RAM_TEXT_SECTION void BEE_RadioExternalWakeup(void) { zbmac_pm_initiate_wakeup(); }
 
 typedef struct
 {
     volatile uint16_t ev_tail;
     volatile uint16_t ev_head;
-    uint8_t ev_queue[EV_BUF_SIZE];
+    uint8_t           ev_queue[EV_BUF_SIZE];
 } ev_item_t;
 static ev_item_t ev_item[MAX_PAN_NUM];
 
 APP_RAM_TEXT_SECTION void BEE_EventSend(uint8_t event, uint8_t pan_idx)
 {
-    uint32_t s = os_lock();
+    uint32_t s                                          = os_lock();
     ev_item[pan_idx].ev_queue[ev_item[pan_idx].ev_tail] = event;
-    ev_item[pan_idx].ev_tail = (ev_item[pan_idx].ev_tail + 1) % EV_BUF_SIZE;
+    ev_item[pan_idx].ev_tail                            = (ev_item[pan_idx].ev_tail + 1) % EV_BUF_SIZE;
     os_unlock(s);
 }
 
@@ -178,8 +175,8 @@ static otError ProcessBleAdvState(void *aContext, uint8_t aArgsLength, char *aAr
 }
 #endif
 #if defined(BUILD_MATTER)
-extern void matter_gpio_allow_to_enter_dlps(void);
-extern void SetSystemLedState(bool state);
+extern void    matter_gpio_allow_to_enter_dlps(void);
+extern void    SetSystemLedState(bool state);
 static otError ProcessSystemLedState(void *aContext, uint8_t aArgsLength, char *aArgs[])
 {
     OT_UNUSED_VARIABLE(aContext);
@@ -207,11 +204,10 @@ static otError ProcessSystemLedState(void *aContext, uint8_t aArgsLength, char *
 #if defined(BUILD_MATTER)
 #include "patch_header_check.h"
 T_IMAGE_VERSION current_image_ver = {0};
-static otError ProcessGetAppVersion()
+static otError  ProcessGetAppVersion()
 {
     get_ota_bank_image_version(true, IMG_MCUAPP, &current_image_ver);
-    DBG_DIRECT("app current_ver %d.%d.%d.%d",
-               current_image_ver.ver_info.img_sub_version._version_major,
+    DBG_DIRECT("app current_ver %d.%d.%d.%d", current_image_ver.ver_info.img_sub_version._version_major,
                current_image_ver.ver_info.img_sub_version._version_minor,
                current_image_ver.ver_info.img_sub_version._version_revision,
                current_image_ver.ver_info.img_sub_version._version_reserve);
@@ -219,8 +215,7 @@ static otError ProcessGetAppVersion()
 }
 #endif
 
-static const otCliCommand rtkCommands[] =
-{
+static const otCliCommand rtkCommands[] = {
 #if (XMODEM_ENABLE == 1)
     {"fwupdate", ProcessFirmwareUpdate},
 #endif
@@ -305,15 +300,9 @@ void otSysProcessDrivers(otInstance *aInstance)
 #else
 extern void *thread_task_handle;
 
-APP_RAM_TEXT_SECTION void otSysEventSignalPending(void)
-{
-    os_task_notify_give(thread_task_handle);
-}
+APP_RAM_TEXT_SECTION void otSysEventSignalPending(void) { os_task_notify_give(thread_task_handle); }
 
-void __wrap_otTaskletsSignalPending(otInstance *aInstance)
-{
-    os_task_notify_give(thread_task_handle);
-}
+void __wrap_otTaskletsSignalPending(otInstance *aInstance) { os_task_notify_give(thread_task_handle); }
 #endif
 
 int gPlatformPseudoResetLevel_zb = 0;
@@ -413,7 +402,4 @@ void zbSysProcessDrivers(otInstance *aInstance)
 
 extern void *zigbee_task_handle;
 
-APP_RAM_TEXT_SECTION void zbSysEventSignalPending(void)
-{
-    os_task_notify_give(zigbee_task_handle);
-}
+APP_RAM_TEXT_SECTION void zbSysEventSignalPending(void) { os_task_notify_give(zigbee_task_handle); }

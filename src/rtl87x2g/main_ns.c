@@ -29,18 +29,18 @@
 /*============================================================================*
  *                              Header Files
  *============================================================================*/
-#include <stdlib.h>
-#include <os_sched.h>
-#include <trace.h>
-#include <gap.h>
-#include <gap_adv.h>
-#include <gap_msg.h>
+#include "app_section.h"
 #include "board.h"
+#include "io_dlps.h"
 #include "mem_config.h"
 #include "pm.h"
 #include "rtl_nvic.h"
-#include "io_dlps.h"
-#include "app_section.h"
+#include <gap.h>
+#include <gap_adv.h>
+#include <gap_msg.h>
+#include <os_sched.h>
+#include <stdlib.h>
+#include <trace.h>
 #ifdef BUILD_MATTER
 #include "matter_gpio.h"
 #endif
@@ -53,9 +53,9 @@
 POWER_CheckResult dlps_allow = POWER_CHECK_PASS;
 
 /** @defgroup  PERIPH_DEMO_MAIN Peripheral Main
-    * @brief Main file to initialize hardware and BT stack and start task scheduling
-    * @{
-    */
+ * @brief Main file to initialize hardware and BT stack and start task scheduling
+ * @{
+ */
 
 /*============================================================================*
  *                              Constants
@@ -75,20 +75,14 @@ POWER_CheckResult dlps_allow = POWER_CHECK_PASS;
  *           should be peformed with the IO initializing.
  * @return   void
  */
-void board_init(void)
-{
-
-}
+void board_init(void) {}
 
 /**
  * @brief    Contains the initialization of peripherals
  * @note     Both new architecture driver and legacy driver initialization method can be used
  * @return   void
  */
-void driver_init(void)
-{
-
-}
+void driver_init(void) {}
 
 /**
  * @brief    System_Handler
@@ -96,7 +90,7 @@ void driver_init(void)
  * @return   void
  */
 volatile uint32_t app_wakeup_reason = APP_WAKEUP_REASON_NONE;
-extern void io_uart_system_wakeup(void);
+extern void       io_uart_system_wakeup(void);
 RAM_FUNCTION
 void System_Handler(void)
 {
@@ -158,7 +152,7 @@ void System_Handler(void)
  * @param none
  * @return none
  * @retval void
-*/
+ */
 extern void io_uart_dlps_enter(void);
 
 /**
@@ -169,7 +163,7 @@ extern void io_uart_dlps_enter(void);
  * @param none
  * @return none
  * @retval void
-*/
+ */
 extern void io_uart_dlps_exit(void);
 
 void app_dlps_enter(void)
@@ -199,9 +193,9 @@ void app_dlps_exit(void)
 /**
  * @brief DLPS CallBack function
  * @param none
-* @return true : allow enter dlps
+ * @return true : allow enter dlps
  * @retval void
-*/
+ */
 extern POWER_CheckResult io_uart_dlps_check(void);
 RAM_FUNCTION
 POWER_CheckResult app_dlps_check_cb(void)
@@ -244,18 +238,17 @@ void system_clock_init(void)
     APP_PRINT_INFO1("ret %d", ret);
 #else
     uint32_t actual_mhz;
-    int32_t ret0, ret1, ret2, ret3;
+    int32_t  ret0, ret1, ret2, ret3;
     ret0 = pm_cpu_freq_set(125, &actual_mhz);
     ret1 = flash_nor_set_seq_trans_enable(FLASH_NOR_IDX_SPIC0, 1);
     ret2 = fmc_flash_nor_clock_switch(FLASH_NOR_IDX_SPIC0, 160, &actual_mhz);
 
     ret3 = flash_nor_try_high_speed_mode(0, FLASH_NOR_4_BIT_MODE);
-    APP_PRINT_INFO5("ret0 %d , ret1 %d , ret2 %d , ret3 %d, actual_mhz %d", ret0, ret1, ret2, ret3,
-                    actual_mhz);
+    APP_PRINT_INFO5("ret0 %d , ret1 %d , ret2 %d , ret3 %d, actual_mhz %d", ret0, ret1, ret2, ret3, actual_mhz);
 #endif
 }
 
-extern int xmodemReceive(unsigned char *dest, int destsz);
+extern int  xmodemReceive(unsigned char *dest, int destsz);
 extern void zb_task_init(void);
 /**
  * @brief    Entry of APP code
@@ -299,7 +292,7 @@ int rtk_main(void)
 #else
 
 #if (ENABLE_CLI == 1 && XMODEM_ENABLE == 1)
-    int32_t ftl_res = 0;
+    int32_t  ftl_res   = 0;
     uint32_t boot_flag = 0;
 
     ftl_res = ftl_load_from_module("app", &boot_flag, 0, sizeof(boot_flag));
@@ -324,5 +317,3 @@ int rtk_main(void)
     return 0;
 }
 /** @} */ /* End of group PERIPH_DEMO_MAIN */
-
-

@@ -40,29 +40,23 @@
   #include "patch_header_check.h"
 }*/
 
+uint8_t         mode;
+uint32_t        raddr;
+uint8_t         rsrc;
+uint8_t         rvalue[64];
+uint32_t        addr;
+uint32_t        vid = 0x0BDA;
+uint32_t        pid = 0x8777;
+char            str[60];
+char           *src;
+char           *value;
+const char     *wdata;
+IMG_ID          image_id;
+T_IMAGE_VERSION current_image_ver      = {0};
+uint32_t        active_bank_image_size = 0;
 
-
-
-uint8_t mode;
-uint32_t raddr;
-uint8_t rsrc;
-uint8_t rvalue[64];
-uint32_t addr;
-uint32_t vid = 0x0BDA;
-uint32_t pid = 0x8777;
-char str[60];
-char *src;
-char *value;
-const char *wdata;
-IMG_ID image_id;
-T_IMAGE_VERSION current_image_ver = {0};
-uint32_t active_bank_image_size = 0;
-
-
-namespace ot
-{
-namespace Ncp
-{
+namespace ot {
+namespace Ncp {
 
 otError NcpBase::VendorCommandHandler(uint8_t aHeader, unsigned int aCommand)
 {
@@ -70,7 +64,7 @@ otError NcpBase::VendorCommandHandler(uint8_t aHeader, unsigned int aCommand)
 
     switch (aCommand)
     {
-    // TODO: Implement your command handlers here.
+        // TODO: Implement your command handlers here.
 
     default:
         error = PrepareLastStatusResponse(aHeader, SPINEL_STATUS_INVALID_COMMAND);
@@ -99,7 +93,7 @@ otError NcpBase::VendorGetPropertyHandler(spinel_prop_key_t aPropKey)
 {
     otError error = OT_ERROR_NONE;
 #if FEATURE_SUPPORT_RTK_SIGN
-    uint8_t rtk_sign_buffer[64] = {0};
+    uint8_t  rtk_sign_buffer[64] = {0};
     uint16_t rtk_sign_buffer_len = 64;
 #endif
 
@@ -118,9 +112,8 @@ otError NcpBase::VendorGetPropertyHandler(spinel_prop_key_t aPropKey)
         break;
 #endif
 
-
     case SPINEL_PROP_VENDOR_RTK_PTA_MODE:
-        //add PTA enable function here
+        // add PTA enable function here
         error = mEncoder.WriteUint8(mode);
         break;
 
@@ -140,8 +133,7 @@ otError NcpBase::VendorGetPropertyHandler(spinel_prop_key_t aPropKey)
     case SPINEL_PROP_VENDOR_RTK_VERSION:
         image_id = IMG_MCUAPP;
         get_ota_bank_image_version(true, image_id, &current_image_ver);
-        sprintf(str, "app current_ver %d.%d.%d.%d",
-                current_image_ver.ver_info.img_sub_version._version_major,
+        sprintf(str, "app current_ver %d.%d.%d.%d", current_image_ver.ver_info.img_sub_version._version_major,
                 current_image_ver.ver_info.img_sub_version._version_minor,
                 current_image_ver.ver_info.img_sub_version._version_revision,
                 current_image_ver.ver_info.img_sub_version._version_reserve);
@@ -149,13 +141,12 @@ otError NcpBase::VendorGetPropertyHandler(spinel_prop_key_t aPropKey)
         break;
 
     case SPINEL_PROP_VENDOR_RTK_DATA1_VERSION:
-        image_id = IMG_MCUAPPDATA1;
+        image_id               = IMG_MCUAPPDATA1;
         active_bank_image_size = get_active_bank_image_size_by_img_id(image_id);
         if ((0 != active_bank_image_size) && (0xffffffff != active_bank_image_size))
         {
             get_ota_bank_image_version(true, image_id, &current_image_ver);
-            sprintf(str, "app data1 current_ver %d.%d.%d.%d",
-                    current_image_ver.ver_info.img_sub_version._version_major,
+            sprintf(str, "app data1 current_ver %d.%d.%d.%d", current_image_ver.ver_info.img_sub_version._version_major,
                     current_image_ver.ver_info.img_sub_version._version_minor,
                     current_image_ver.ver_info.img_sub_version._version_revision,
                     current_image_ver.ver_info.img_sub_version._version_reserve);
@@ -182,9 +173,9 @@ otError NcpBase::VendorGetPropertyHandler(spinel_prop_key_t aPropKey)
 
 otError NcpBase::VendorSetPropertyHandler(spinel_prop_key_t aPropKey)
 {
-    otError error = OT_ERROR_NONE;
+    otError        error = OT_ERROR_NONE;
     const uint8_t *data;
-    uint16_t        dataLen;
+    uint16_t       dataLen;
 
     switch (aPropKey)
     {
@@ -220,10 +211,9 @@ otError NcpBase::VendorSetPropertyHandler(spinel_prop_key_t aPropKey)
         mac_read_reg(raddr, rvalue);
         break;
 
-
     case SPINEL_PROP_VENDOR_RTK_WRITE_REGISTER:
         mDecoder.ReadUtf8(wdata);
-        src = strtok((char *)wdata, " ");
+        src   = strtok((char *)wdata, " ");
         value = strtok(NULL, " ");
         mac_write_reg((uint8_t *)src, (uint8_t *)value);
         break;

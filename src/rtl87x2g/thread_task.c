@@ -30,38 +30,38 @@
  *                              Header Files
  *============================================================================*/
 #include <os_msg.h>
-#include <os_task.h>
 #include <os_sync.h>
+#include <os_task.h>
 #include <trace.h>
 
 #if (AON_WDG_ENABLE == 1)
 #include "rtl876x_aon_wdg.h"
 #endif
-#include "rtl876x.h"
-#include "rtl_pinmux.h"
-#include "rtl_rcc.h"
-#include "rtl_gpio.h"
-#include "rtl_uart.h"
-#include "rtl_tim.h"
-#include "rtl_nvic.h"
-#include "zb_tst_cfg.h"
+#include "crypto_hw_locks.h"
 #include "dbg_printf.h"
 #include "mem_config.h"
-#include "crypto_hw_locks.h"
+#include "rtl876x.h"
+#include "rtl_gpio.h"
+#include "rtl_nvic.h"
+#include "rtl_pinmux.h"
+#include "rtl_rcc.h"
+#include "rtl_tim.h"
+#include "rtl_uart.h"
+#include "zb_tst_cfg.h"
 
 // Forward declaration from mbedtls threading_alt
 extern void mbedtls_threading_alt_init(void);
 
 /** @addtogroup  MAC_TASK_DEMO
-    * @{
-    */
+ * @{
+ */
 
 /** @defgroup  MAC_TASK IEEE802.15.4 MAC Task
-    * @brief This file handles the implementation of application task related functions.
-    *
-    * Create App task and handle events & messages
-    * @{
-    */
+ * @brief This file handles the implementation of application task related functions.
+ *
+ * Create App task and handle events & messages
+ * @{
+ */
 
 /*============================================================================*
  *                              Macros
@@ -76,16 +76,16 @@ extern void mbedtls_threading_alt_init(void);
  *                              Variables
  *============================================================================*/
 
-void *thread_task_handle;   //!< MAC Task handle
-void *zigbee_task_handle;   //!< MAC Task handle
-void *matter_task_handle;   //!< MAC Task handle
+void *thread_task_handle; //!< MAC Task handle
+void *zigbee_task_handle; //!< MAC Task handle
+void *matter_task_handle; //!< MAC Task handle
 
 /*============================================================================*
  *                              Functions
  *============================================================================*/
 
 extern void uart_init_internal(void);
-extern int main(int argc, char *argv[]);
+extern int  main(int argc, char *argv[]);
 
 void thread_test_task(void *p_param)
 {
@@ -101,10 +101,8 @@ void thread_test_task(void *p_param)
 
 __attribute__((weak)) void thread_task_init(void)
 {
-    os_task_create(&thread_task_handle, "THREAD", thread_test_task, 0, THREAD_TASK_STACK_SIZE,
-                   THREAD_TASK_PRIORITY);
+    os_task_create(&thread_task_handle, "THREAD", thread_test_task, 0, THREAD_TASK_STACK_SIZE, THREAD_TASK_PRIORITY);
 }
-
 
 #ifdef BUILD_MATTER
 extern void InitGPIO(void);
@@ -145,4 +143,3 @@ void startup_task_init(void)
 
 /** @} */ /* End of group MAC_TASK */
 /** @} */ /* End of group MAC_TASK_DEMO */
-
