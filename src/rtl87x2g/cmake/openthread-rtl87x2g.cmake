@@ -58,7 +58,7 @@ set_target_properties(
     openthread-rtl87x2g
     PROPERTIES
         C_STANDARD 99
-        CXX_STANDARD 11
+        CXX_STANDARD 17
 )
 
 string(REGEX REPLACE "(/.*|_.*$)" "" BUILD_TARGET_VALID "${BUILD_TARGET}")
