@@ -31,11 +31,11 @@
  *   OpenThread platform abstraction for the alarm.
  */
 
-#include <stdbool.h>
-#include <stdint.h>
-#include "platform-bee.h"
 #include "mac_driver.h"
 #include "mac_driver_mpan.h"
+#include "platform-bee.h"
+#include <stdbool.h>
+#include <stdint.h>
 #include <openthread/config.h>
 #include <openthread/platform/alarm-micro.h>
 #include <openthread/platform/alarm-milli.h>
@@ -120,7 +120,7 @@ static inline void FireAlarmNow(AlarmKind kind, uint8_t pan_idx)
  * Schedule an alarm or fire immediately if too close.
  * Returns true if scheduled; false if fired immediately.
  */
-static bool ScheduleOrFire(AlarmKind kind,
+static bool ScheduleOrFire(AlarmKind   kind,
                            otInstance *aInstance,
                            uint8_t     pan_idx,
                            uint64_t    target_us,
@@ -146,11 +146,10 @@ static bool ScheduleOrFire(AlarmKind kind,
         }
 #endif
         extern const uint8_t kTxBackoffTmrMode;
-        if ((kTxBackoffTmrMode == 1 && kind == kAlarmMicro) ||
-            (kTxBackoffTmrMode == 0 && kind == kAlarmMilli))
+        if ((kTxBackoffTmrMode == 1 && kind == kAlarmMicro) || (kTxBackoffTmrMode == 0 && kind == kAlarmMilli))
         {
             extern uint64_t get_tx_backoff_pending(uint8_t pan_idx);
-            uint64_t tx_backoff_pending = get_tx_backoff_pending(pan_idx);
+            uint64_t        tx_backoff_pending = get_tx_backoff_pending(pan_idx);
             if (tx_backoff_pending && tx_backoff_pending < target_us)
             {
                 return false;
@@ -209,7 +208,7 @@ void otPlatAlarmMicroStartAt(otInstance *aInstance, uint32_t t0, uint32_t dt)
     uint64_t now_us  = bt_clk_offset + curr_us;
 
     // Convert (t0, dt) to absolute 64-bit microsecond timestamp.
-    uint64_t target_us = mac_ConvertT0AndDtTo64BitTime(t0, dt, &now_us);
+    uint64_t target_us      = mac_ConvertT0AndDtTo64BitTime(t0, dt, &now_us);
     micro_alarm_us[pan_idx] = target_us;
 
     (void)ScheduleOrFire(kAlarmMicro, aInstance, pan_idx, target_us, now_us, curr_us);
@@ -298,7 +297,7 @@ uint16_t otPlatTimeGetXtalAccuracy(void)
 
 uint64_t otPlatTimeGet(void)
 {
-    uint32_t s = os_lock();
+    uint32_t s   = os_lock();
     uint64_t now = bt_clk_offset + mac_GetCurrentBTUS();
     os_unlock(s);
     return now;

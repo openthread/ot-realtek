@@ -32,13 +32,11 @@
  *
  */
 
-#include <openthread/platform/crypto.h>
-#include "platform-bee.h"
 #include "aes_api.h"
+#include "platform-bee.h"
+#include <openthread/platform/crypto.h>
 
-otError otPlatCryptoAesInit(otCryptoContext *aContext)
-{
-}
+otError otPlatCryptoAesInit(otCryptoContext *aContext) {}
 
 otError otPlatCryptoAesSetKey(otCryptoContext *aContext, const otCryptoKey *aKey)
 {
@@ -51,6 +49,4 @@ otError otPlatCryptoAesEncrypt(otCryptoContext *aContext, const uint8_t *aInput,
     aes128_ecb_encrypt(aInput, aContext->mContext, aOutput);
 }
 
-otError otPlatCryptoAesFree(otCryptoContext *aContext)
-{
-}
+otError otPlatCryptoAesFree(otCryptoContext *aContext) {}

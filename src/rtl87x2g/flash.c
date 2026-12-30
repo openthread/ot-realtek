@@ -26,13 +26,13 @@
  *  POSSIBILITY OF SUCH DAMAGE.
  */
 
+#include "iot_persistent_config.h"
+#include "platform-bee.h"
 #include <assert.h>
+#include <common/logging.hpp>
 #include <stdint.h>
 #include <string.h>
-#include <common/logging.hpp>
-#include "platform-bee.h"
-#include "iot_persistent_config.h"
-//#include "rom-utility.h"
+// #include "rom-utility.h"
 
 #define FLASH_CTRL_FCTL_BUSY 0x00000080
 
@@ -40,10 +40,7 @@
 #define FLASH_PAGE_NUM (THREAD_PER_SIZE / FLASH_PAGE_SIZE)
 #define FLASH_SWAP_SIZE (FLASH_PAGE_SIZE * (FLASH_PAGE_NUM / 2))
 
-uint32_t __attribute__((weak)) thread_persistent_addr_get(void)
-{
-    return THREAD_PER_ADDR;
-}
+uint32_t __attribute__((weak)) thread_persistent_addr_get(void) { return THREAD_PER_ADDR; }
 
 /* Convert a settings offset to the physical address within the flash settings pages */
 static uint32_t flashPhysAddr(uint8_t aSwapIndex, uint32_t aOffset)
@@ -58,10 +55,7 @@ static uint32_t flashPhysAddr(uint8_t aSwapIndex, uint32_t aOffset)
     return address;
 }
 
-void otPlatFlashInit(otInstance *aInstance)
-{
-    OT_UNUSED_VARIABLE(aInstance);
-}
+void otPlatFlashInit(otInstance *aInstance) { OT_UNUSED_VARIABLE(aInstance); }
 
 uint32_t otPlatFlashGetSwapSize(otInstance *aInstance)
 {
@@ -83,8 +77,7 @@ void otPlatFlashErase(otInstance *aInstance, uint8_t aSwapIndex)
     //__enable_irq();
 }
 
-void otPlatFlashWrite(otInstance *aInstance, uint8_t aSwapIndex, uint32_t aOffset,
-                      const void *aData, uint32_t aSize)
+void otPlatFlashWrite(otInstance *aInstance, uint8_t aSwapIndex, uint32_t aOffset, const void *aData, uint32_t aSize)
 {
     OT_UNUSED_VARIABLE(aInstance);
     //__disable_irq();
@@ -95,12 +88,10 @@ void otPlatFlashWrite(otInstance *aInstance, uint8_t aSwapIndex, uint32_t aOffse
     //__enable_irq();
 }
 
-void otPlatFlashRead(otInstance *aInstance, uint8_t aSwapIndex, uint32_t aOffset, uint8_t *aData,
-                     uint32_t aSize)
+void otPlatFlashRead(otInstance *aInstance, uint8_t aSwapIndex, uint32_t aOffset, uint8_t *aData, uint32_t aSize)
 {
     OT_UNUSED_VARIABLE(aInstance);
     //__disable_irq();
     flash_nor_read_locked(flashPhysAddr(aSwapIndex, aOffset), aData, aSize);
     //__enable_irq();
 }
-

@@ -1,10 +1,11 @@
 # OpenThread on Realtek RTL8777G Example
 
-This repo contains example platform drivers for the [Realtek RTL8777G][RTL8777G].
+This repo contains example platform drivers for the [Realtek RTL8777G][rtl8777g].
 
-[RTL8777G]: https://www.realtek.com/
+[rtl8777g]: https://www.realtek.com/
 
 ## Download submodule
+
 In a Bash terminal, follow these instructions to clone all submodules.
 
 ```bash
@@ -25,9 +26,9 @@ $ OT_CMAKE_NINJA_TARGET="ot-cli-ftd" ./script/build rtl87x2g sdk rtl8777g
 
 If the build completed successfully, the `bin` files may be found in `<path-to-realtek>/build/bin/`.
 
-To flash the images with [MPCli tool][MPCli], we should copy image file to MPCli tool file.
+To flash the images with [MPCli tool][mpcli], we should copy image file to MPCli tool file.
 
-[MPCLi]: https://github.com/rtkconnectivity/ot-realtek/tree/main/third_party/Realtek/tool/mpcli
+[mpcli]: https://github.com/rtkconnectivity/ot-realtek/tree/main/third_party/Realtek/tool/mpcli
 
 ```bash
 $ cd <path-to-ot-realtek>
@@ -43,11 +44,13 @@ $ vim ./third_party/Realtek/tool/mpcli/mptoolconfig.json
 Replace <ot-cli-ftd.bin> with image file name.
 
 Program file with MPCli.
+
 ```bash
 $ cd ./third_party/Realtek/tool/mpcli
 $ sudo mpcli -f mptoolconfig.json -c <serial port> -a -r
 ```
-Example: ```sudo mpcli -f mptoolconfig.json -c /dev/ttyUSB0 -a -r```
+
+Example: `sudo mpcli -f mptoolconfig.json -c /dev/ttyUSB0 -a -r`
 
 ## Interact
 
@@ -76,4 +79,3 @@ OpenThread support is available on GitHub:
 - Bugs and feature requests pertaining to the OpenThread on Realtek Example — [submit to the openthread/ot-realtek Issue Tracker](https://github.com/openthread/ot-realtek/issues)
 - OpenThread bugs and feature requests — [submit to the OpenThread Issue Tracker](https://github.com/openthread/openthread/issues)
 - Community Discussion - [ask questions, share ideas, and engage with other community members](https://github.com/openthread/openthread/discussions)
-

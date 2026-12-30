@@ -35,55 +35,55 @@
 #ifndef PLATFORM_RTL87X2G_H_
 #define PLATFORM_RTL87X2G_H_
 
+#include "app_section.h"
+#include "dbg_printf.h"
+#include "flash_map.h"
+#include "flash_nor_device.h"
+#include "ftl.h"
+#include "gap.h"
+#include "openthread-system.h"
+#include "os_mem.h"
+#include "os_msg.h"
+#include "os_sched.h"
+#include "os_sync.h"
+#include "os_task.h"
+#include "power_manager_unit_zbmac.h"
+#include "rtl876x_lib_platform.h"
+#include "rtl_gdma.h"
+#include "rtl_gpio.h"
+#include "rtl_nvic.h"
+#include "rtl_pinmux.h"
+#include "rtl_rcc.h"
+#include "rtl_uart.h"
+#include "trace.h"
+#include "utils.h"
+#include "vector_table_ext.h"
+#include "wdt.h"
 #include <openthread-core-config.h>
 #include <stdint.h>
 #include <openthread/config.h>
 #include <openthread/instance.h>
 #include <openthread/tasklet.h>
-#include "openthread-system.h"
-#include "rtl_pinmux.h"
-#include "rtl_rcc.h"
-#include "rtl_gpio.h"
-#include "rtl_uart.h"
-#include "rtl_gdma.h"
-#include "rtl_nvic.h"
-#include "ftl.h"
-#include "flash_nor_device.h"
-#include "os_task.h"
-#include "os_mem.h"
-#include "os_sync.h"
-#include "os_sched.h"
-#include "os_msg.h"
-#include "utils.h"
-#include "gap.h"
-#include "trace.h"
-#include "vector_table_ext.h"
-#include "flash_map.h"
-#include "power_manager_unit_zbmac.h"
-#include "wdt.h"
-#include "dbg_printf.h"
-#include "rtl876x_lib_platform.h"
-#include "app_section.h"
 
 #if (BUILD_RCP == 1)
-#define RX_BUF_SIZE     16
-#define EV_BUF_SIZE     16
+#define RX_BUF_SIZE 16
+#define EV_BUF_SIZE 16
 #else
-#define RX_BUF_SIZE     8
-#define EV_BUF_SIZE     16
+#define RX_BUF_SIZE 8
+#define EV_BUF_SIZE 16
 #endif
 
-#define NONE        0
-#define RX_OK       1
-#define TX_DONE     2
-#define ED_SCAN     3
-#define UART_RX     4
-#define UART_TX     5
-#define ALARM_US    6
-#define ALARM_MS    7
-#define SLEEP       8
-#define WAKEUP      9
-#define TX_START    10
+#define NONE 0
+#define RX_OK 1
+#define TX_DONE 2
+#define ED_SCAN 3
+#define UART_RX 4
+#define UART_TX 5
+#define ALARM_US 6
+#define ALARM_MS 7
+#define SLEEP 8
+#define WAKEUP 9
+#define TX_START 10
 
 void BEE_EventSend(uint8_t event, uint8_t pan_idx);
 
@@ -139,28 +139,27 @@ void BEE_UartTx(void);
 void ZBOSS_UartRx(void);
 void ZBOSS_UartTx(void);
 
-#define OT_UART_TX                                     P3_0
-#define OT_UART_RX                                     P3_1
+#define OT_UART_TX P3_0
+#define OT_UART_RX P3_1
 
-#define OT_UART         UART3
-#define OT_UART_APB     APBPeriph_UART3
-#define OT_UART_APBCLK  APBPeriph_UART3_CLOCK
-#define OT_UART_IRQN    UART3_IRQn
+#define OT_UART UART3
+#define OT_UART_APB APBPeriph_UART3
+#define OT_UART_APBCLK APBPeriph_UART3_CLOCK
+#define OT_UART_IRQN UART3_IRQn
 #define OT_UART_VECTORn UART3_VECTORn
 #define OT_UARTIntHandler UART3_Handler
 
-#define OT_US_TMR_SRC   0   // BT clock timer ID for OT micro-second timer source
-#define OT_MS_TMR_SRC   1   // BT clock timer ID for OT mini-second timer source
+#define OT_US_TMR_SRC 0 // BT clock timer ID for OT micro-second timer source
+#define OT_MS_TMR_SRC 1 // BT clock timer ID for OT mini-second timer source
 
-typedef uint8_t bool_t;
-typedef uint8_t u8_t;
+typedef uint8_t  bool_t;
+typedef uint8_t  u8_t;
 typedef uint16_t u16_t;
 typedef uint32_t u32_t;
 typedef uint64_t u64_t;
-typedef int16_t s16_t;
-typedef int32_t s32_t;
-typedef int64_t s64_t;
-
+typedef int16_t  s16_t;
+typedef int32_t  s32_t;
+typedef int64_t  s64_t;
 
 /**
  * This function sets the internal timer.
@@ -170,38 +169,41 @@ typedef int64_t s64_t;
  *
  */
 extern volatile uint64_t bt_clk_offset;
-void milli_handler(uint8_t pan_idx);
-void micro_handler(uint8_t pan_idx);
+void                     milli_handler(uint8_t pan_idx);
+void                     micro_handler(uint8_t pan_idx);
 
-extern void mac_GrantPHYFast(void);
-extern bool_t mac_GrantPHYStatus(void);
-extern void mac_GrantPHYAdjustForBLE(void);
-extern void mac_GrantPHYAdjustForZB(void);
-extern void mac_SetAddrMatchMode_patch(uint8_t mode);
+extern void     mac_GrantPHYFast(void);
+extern bool_t   mac_GrantPHYStatus(void);
+extern void     mac_GrantPHYAdjustForBLE(void);
+extern void     mac_GrantPHYAdjustForZB(void);
+extern void     mac_SetAddrMatchMode_patch(uint8_t mode);
 extern uint32_t mac_SetTxNCsmaDetail(bool enable, uint8_t be);
-extern uint8_t mac_LoadTxNPayload_patch(uint8_t HdrL, uint8_t FrmL, uint8_t *TxFIFO);
-extern void mac_TrigUpperEnc_patch(void);
-extern uint8_t mpan_TrigTxNAtTime_patch(bool_t AckReq, bool_t SecReq, bool_t DoCCA,
-                                        uint32_t target_us, uint8_t pan_idx);
+extern uint8_t  mac_LoadTxNPayload_patch(uint8_t HdrL, uint8_t FrmL, uint8_t *TxFIFO);
+extern void     mac_TrigUpperEnc_patch(void);
+extern uint8_t  mpan_TrigTxNAtTime_patch(bool_t   AckReq,
+                                         bool_t   SecReq,
+                                         bool_t   DoCCA,
+                                         uint32_t target_us,
+                                         uint8_t  pan_idx);
 extern uint32_t mac_BackoffDelay(uint8_t nb);
-extern void mac_GivenTimeDelay(uint64_t target_us);
-extern uint8_t mac_TrigTxEnhAck_patch(bool_t early, bool_t SecReq);
+extern void     mac_GivenTimeDelay(uint64_t target_us);
+extern uint8_t  mac_TrigTxEnhAck_patch(bool_t early, bool_t SecReq);
 
 typedef void (*bt_hci_reset_handler_t)(void);
 extern void mac_RegisterBtHciResetHanlder(bt_hci_reset_handler_t handler);
 
-extern int8_t mac_SetTXPower_patch(int8_t tx_dbm);
-extern int8_t mac_GetTXPower_patch(void);
-extern void mac_EDScan_begin(uint32_t scan_round);
-extern void mac_EDScan_end(uint8_t *peak_value);
-extern bool mac_GetTxNTermedStatus(void);
-extern bool mac_GetTxEnhAckTermedStatus(void);
+extern int8_t   mac_SetTXPower_patch(int8_t tx_dbm);
+extern int8_t   mac_GetTXPower_patch(void);
+extern void     mac_EDScan_begin(uint32_t scan_round);
+extern void     mac_EDScan_end(uint8_t *peak_value);
+extern bool     mac_GetTxNTermedStatus(void);
+extern bool     mac_GetTxEnhAckTermedStatus(void);
 extern uint32_t mac_GetTxMStatus(void);
-extern void mac_PTA_Wrokaround(void);
-int8_t mac_edscan_level2dbm(uint8_t level);
-uint8_t mac_edscan_dbm2level(int8_t dbm);
-uint8_t mac_GetCcaEDThreshold_patch(void);
-uint8_t mac_GetCurrentCCAReport(void);
+extern void     mac_PTA_Wrokaround(void);
+int8_t          mac_edscan_level2dbm(uint8_t level);
+uint8_t         mac_edscan_dbm2level(int8_t dbm);
+uint8_t         mac_GetCcaEDThreshold_patch(void);
+uint8_t         mac_GetCurrentCCAReport(void);
 
 void zbSysInit(int argc, char *argv[]);
 bool zbSysPseudoResetWasRequested(void);
@@ -209,21 +211,19 @@ void zbSysProcessDrivers(otInstance *aInstance);
 void zbSysEventSignalPending(void);
 void zbTaskletsSignalPending(otInstance *aInstance);
 
-#define APP_WAKEUP_REASON_NONE          0
-#define APP_WAKEUP_REASON_BUTTON_SW1    1
-#define APP_WAKEUP_REASON_BUTTON_SW2    2
-#define APP_WAKEUP_REASON_BUTTON_SW3    3
-#define APP_WAKEUP_REASON_BUTTON_SW4    4
-#define APP_WAKEUP_REASON_UART_RX       5
-#define APP_WAKEUP_REASON_SLEEP_TMO     6
+#define APP_WAKEUP_REASON_NONE 0
+#define APP_WAKEUP_REASON_BUTTON_SW1 1
+#define APP_WAKEUP_REASON_BUTTON_SW2 2
+#define APP_WAKEUP_REASON_BUTTON_SW3 3
+#define APP_WAKEUP_REASON_BUTTON_SW4 4
+#define APP_WAKEUP_REASON_UART_RX 5
+#define APP_WAKEUP_REASON_SLEEP_TMO 6
 extern volatile uint32_t app_wakeup_reason;
 
 extern void mac_notify_pm_wakeup(uint8_t pan_idx);
 
-static __inline void mac_txnak_priv_hanlder(void)
-{
-}
-extern uint8_t mpan_TrigTxEnhAck(bool_t early, bool_t SecReq, uint8_t pan_idx);
-extern uint8_t mpan_Rx(uint8_t pan_idx);
+static __inline void mac_txnak_priv_hanlder(void) {}
+extern uint8_t       mpan_TrigTxEnhAck(bool_t early, bool_t SecReq, uint8_t pan_idx);
+extern uint8_t       mpan_Rx(uint8_t pan_idx);
 
 #endif // PLATFORM_SBEE2_H_

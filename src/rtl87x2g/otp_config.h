@@ -40,52 +40,45 @@ extern "C" {
  *                        debug configuration
  *============================================================================*/
 /** @brief just for debug */
-#define SYSTEM_TRACE_ENABLE                        0
-//add more here
-
+#define SYSTEM_TRACE_ENABLE 0
+// add more here
 
 /*============================================================================*
  *                        flash configuration
  *============================================================================*/
-//add more here
-
+// add more here
 
 /*============================================================================*
  *                        os configuration
  *============================================================================*/
-//add more here
+// add more here
 #if defined(DLPS_EN) && (DLPS_EN == 1)
-#define OS_TICK_TIME                              OS_TICK_10MS
+#define OS_TICK_TIME OS_TICK_10MS
 #else
-#define OS_TICK_TIME                              OS_TICK_1MS
+#define OS_TICK_TIME OS_TICK_1MS
 #endif
 
 /*============================================================================*
  *                        platform configuration
  *============================================================================*/
-//add more here
-#define LOG_RAM_SIZE     7
+// add more here
+#define LOG_RAM_SIZE 7
 
 /**************************************************/
-
 
 /*============================================================================*
  *                        upperstack configuration
  *============================================================================*/
-//add more here
-
+// add more here
 
 /*============================================================================*
  *                        app configuration
  *============================================================================*/
-//add more here
-
-
+// add more here
 
 #ifdef __cplusplus
 }
 #endif
-
 
 /** @} */ /* End of group OTP_CONFIG */
 #endif

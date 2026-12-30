@@ -32,8 +32,8 @@
  *
  */
 
-#include <stdio.h>
 #include "platform-bee.h"
+#include <stdio.h>
 
 #include <openthread-core-config.h>
 #include <openthread/config.h>

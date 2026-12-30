@@ -29,7 +29,8 @@
 
 set -euxo pipefail
 
-export OT_SRCDIR="$(pwd)"
+OT_SRCDIR="$(pwd)"
+export OT_SRCDIR
 export OUT_FOLDER="${OT_SRCDIR}/${OT_CMAKE_BUILD_DIR:-build}"
 OT_CMAKE_NINJA_TARGET=${OT_CMAKE_NINJA_TARGET:-}
 
@@ -39,7 +40,7 @@ apply_patch()
 {
     local patch_file="$1"
 
-    if [[ ! -f "${patch_file}" ]]; then
+    if [[ ! -f ${patch_file} ]]; then
         echo "ERROR: Patch file not found: ${patch_file}" >&2
         return 1
     fi
@@ -62,8 +63,8 @@ apply_patch()
 #to add more by modify ld
 is_create_ld_gen()
 {
-    local ldgentargets=("rtl8777g" "rtl8777g_s" "evb" "evb_dual" \
-    "rtl8777g_cert" "rtl8777g_test")
+    local ldgentargets=("rtl8777g" "rtl8777g_s" "evb" "evb_dual"
+        "rtl8777g_cert" "rtl8777g_test")
 
     for ldgentarget in "${ldgentargets[@]}"; do
         if [ "${board_target}" == "${ldgentarget}" ]; then
@@ -92,14 +93,14 @@ build()
 {
     mkdir -p "${OUT_FOLDER}"
     cd "${OUT_FOLDER}"
-    rm -rf "${OUT_FOLDER}/bin"
+    rm -rf "${OUT_FOLDER:?}/bin"
 
     cmake -GNinja -DOT_COMPILE_WARNING_AS_ERROR=ON "$@" "${OT_SRCDIR}"
 
     if [[ -n ${OT_CMAKE_NINJA_TARGET[*]} ]]; then
         ninja "${OT_CMAKE_NINJA_TARGET[@]}"
     else
-        ninja 
+        ninja
     fi
 }
 
@@ -107,7 +108,7 @@ pre_build()
 {
     # for rtl87x2g
     if is_create_ld_gen >/dev/null 2>&1; then
-       ${OT_SRCDIR}/script/pre_build ${BUILD_BANK} ${target} ${platform} "app.ld"
+        "${OT_SRCDIR}/script/pre_build" "${BUILD_BANK}" "${target}" "${platform}" "app.ld"
     fi
 }
 
@@ -115,22 +116,22 @@ post_build()
 {
     # for rtl87x2g
     if is_create_ld_gen >/dev/null 2>&1; then
-        ${OT_SRCDIR}/script/post_build ${BUILD_BANK} ${OT_CMAKE_NINJA_TARGET} ${platform}
-        rm -f ${OT_SRCDIR}/src/${platform}/${target}/*.gen
+        "${OT_SRCDIR}/script/post_build" "${BUILD_BANK}" "${OT_CMAKE_NINJA_TARGET}" "${platform}"
+        rm -f "${OT_SRCDIR}/src/${platform}/${target}"/*.gen
     fi
 }
 
 set_sdk_path()
 {
-   case "${platform}" in
+    case "${platform}" in
         rtl87x2g)
             export REALTEK_SDK_PATH="${OT_SRCDIR}/third_party/Realtek/rtl87x2g_sdk"
             ;;
         rtl8752h)
             export REALTEK_SDK_PATH="${OT_SRCDIR}/third_party/Realtek/rtl87x2g_sdk"
             ;;
-        *)
-   esac
+        *) ;;
+    esac
 }
 
 main()
@@ -155,79 +156,77 @@ main()
     options+=("-DCMAKE_BUILD_TYPE=Release")
     case "${platform}" in
         rtl87x2g)
-        options+=("-DRT_PLATFORM=${platform}")
-        options+=("-DBUILD_BOARD_TARGET=${board_target}")
-        options+=("-DBUILD_TARGET=${target}")
-        case "${OT_CMAKE_NINJA_TARGET}" in
-            ot-cli-ftd | ot-cli-mtd)
-                cd ${OT_SRCDIR}/openthread && \
-                    git checkout 2aeb8b8 && \
-                    apply_patch ../openthread_csl_2aeb8b8.patch && \
-                    cd ${OT_SRCDIR}
-                options+=("-DCMAKE_TOOLCHAIN_FILE=src/${platform}/arm-none-eabi.cmake")
-                options+=("-DENABLE_CLI=ON")
-                ;;
-            ot-ncp-ftd | ot-ncp-mtd)
-                #cd ${OT_SRCDIR}/openthread && git checkout main && git pull && cd ${OT_SRCDIR}
-                options+=("-DCMAKE_TOOLCHAIN_FILE=src/${platform}/arm-none-eabi-ncp.cmake")
-                options+=("-DENABLE_CLI=OFF")
-                options+=("-DOT_BORDER_ROUTER=ON"
-                          "-DOT_CSL_RECEIVER=ON"
-                          "-DOT_ECDSA=ON"
-                          "-DOT_RCP_RESTORATION_MAX_COUNT=2"
-                          "-DOT_RCP_TX_WAIT_TIME_SECS=5"
-                          "-DOT_SERVICE=ON"
-                          "-DOT_SLAAC=ON")
-                ;;
-            ot-rcp)
-                cd ${OT_SRCDIR}/openthread && git checkout 2aeb8b8 && cd ${OT_SRCDIR}
-                options+=("-DCMAKE_TOOLCHAIN_FILE=src/${platform}/arm-none-eabi.cmake")
-                options+=("-DENABLE_CLI=OFF -DOT_DNSSD_SERVER=ON -DOT_SRP_SERVER=ON")
-                options+=("-DOT_NCP_VENDOR_HOOK_SOURCE=$PWD/src/${platform}/example_vendor_hook.cpp")
-                ;;
-            *)
-                ;;
-        esac
-        options+=("-DOT_CMAKE_NINJA_TARGET=${OT_CMAKE_NINJA_TARGET}")
-        ;;
+            options+=("-DRT_PLATFORM=${platform}")
+            options+=("-DBUILD_BOARD_TARGET=${board_target}")
+            options+=("-DBUILD_TARGET=${target}")
+            case "${OT_CMAKE_NINJA_TARGET}" in
+                ot-cli-ftd | ot-cli-mtd)
+                    cd "${OT_SRCDIR}/openthread" \
+                        && git checkout 2aeb8b8 \
+                        && apply_patch ../openthread_csl_2aeb8b8.patch \
+                        && cd "${OT_SRCDIR}"
+                    options+=("-DCMAKE_TOOLCHAIN_FILE=src/${platform}/arm-none-eabi.cmake")
+                    options+=("-DENABLE_CLI=ON")
+                    ;;
+                ot-ncp-ftd | ot-ncp-mtd)
+                    #cd ${OT_SRCDIR}/openthread && git checkout main && git pull && cd ${OT_SRCDIR}
+                    options+=("-DCMAKE_TOOLCHAIN_FILE=src/${platform}/arm-none-eabi-ncp.cmake")
+                    options+=("-DENABLE_CLI=OFF")
+                    options+=("-DOT_BORDER_ROUTER=ON"
+                        "-DOT_CSL_RECEIVER=ON"
+                        "-DOT_ECDSA=ON"
+                        "-DOT_RCP_RESTORATION_MAX_COUNT=2"
+                        "-DOT_RCP_TX_WAIT_TIME_SECS=5"
+                        "-DOT_SERVICE=ON"
+                        "-DOT_SLAAC=ON")
+                    ;;
+                ot-rcp)
+                    cd "${OT_SRCDIR}/openthread" && git checkout 2aeb8b8 && cd "${OT_SRCDIR}"
+                    options+=("-DCMAKE_TOOLCHAIN_FILE=src/${platform}/arm-none-eabi.cmake")
+                    options+=("-DENABLE_CLI=OFF -DOT_DNSSD_SERVER=ON -DOT_SRP_SERVER=ON")
+                    options+=("-DOT_NCP_VENDOR_HOOK_SOURCE=$PWD/src/${platform}/example_vendor_hook.cpp")
+                    ;;
+                *) ;;
+            esac
+            options+=("-DOT_CMAKE_NINJA_TARGET=${OT_CMAKE_NINJA_TARGET}")
+            ;;
         rtl8752h)
-        options+=("-DCMAKE_TOOLCHAIN_FILE=src/${platform}/arm-none-eabi.cmake")
-        options+=("-DRT_PLATFORM=${platform}")
-        #options+=("-DBUILD_BOARD_TARGET=${board_target}")
-        options+=("-DBUILD_TARGET=${target}")
-        options+=("-DRT_PATCH=ON")
-        case "${OT_CMAKE_NINJA_TARGET}" in
-            ot-cli-mtd)
-                cd ${OT_SRCDIR}/openthread && \
-                    git reset --hard HEAD && \
-                    git clean -f -d && \
-                    git checkout 2aeb8b8 && \
-                    apply_patch ../src/bee3plus/thread-reference-20230706.patch && \
-                    apply_patch ../openthread_csl_2aeb8b8.patch && \
-                    cd ${OT_SRCDIR}
-                ;;
-            ot-rcp)
-                case "${board_target}" in
-                    rtl8771htv)
-                        options+=("-DOT_NCP_VENDOR_HOOK_SOURCE=$PWD/src/${platform}/example_vendor_hook.cpp")
-                        cd ${OT_SRCDIR}/openthread && \
-                            git reset --hard HEAD && \
-                            git clean -f -d && \
-                            git checkout 2aeb8b8 && \
-                            apply_patch ../src/bee3plus/thread-reference-20230706.patch && \
-                            cd ${OT_SRCDIR}
-                        ;;
-                    *)
-                        cd ${OT_SRCDIR}/openthread && git checkout 2aeb8b8 && cd ${OT_SRCDIR}
-                        ;;
-                esac
-                options+=("-DOT_DNSSD_SERVER=ON -DOT_SRP_SERVER=ON")
-                ;;
-            *)
-                ;;
-        esac
-        options+=("-DOT_CMAKE_NINJA_TARGET=${OT_CMAKE_NINJA_TARGET}")
-        ;;
+            options+=("-DCMAKE_TOOLCHAIN_FILE=src/${platform}/arm-none-eabi.cmake")
+            options+=("-DRT_PLATFORM=${platform}")
+            #options+=("-DBUILD_BOARD_TARGET=${board_target}")
+            options+=("-DBUILD_TARGET=${target}")
+            options+=("-DRT_PATCH=ON")
+            case "${OT_CMAKE_NINJA_TARGET}" in
+                ot-cli-mtd)
+                    cd "${OT_SRCDIR}/openthread" \
+                        && git reset --hard HEAD \
+                        && git clean -f -d \
+                        && git checkout 2aeb8b8 \
+                        && apply_patch ../src/bee3plus/thread-reference-20230706.patch \
+                        && apply_patch ../openthread_csl_2aeb8b8.patch \
+                        && cd "${OT_SRCDIR}"
+                    ;;
+                ot-rcp)
+                    case "${board_target}" in
+                        rtl8771htv)
+                            options+=("-DOT_NCP_VENDOR_HOOK_SOURCE=$PWD/src/${platform}/example_vendor_hook.cpp")
+                            cd "${OT_SRCDIR}/openthread" \
+                                && git reset --hard HEAD \
+                                && git clean -f -d \
+                                && git checkout 2aeb8b8 \
+                                && apply_patch ../src/bee3plus/thread-reference-20230706.patch \
+                                && cd "${OT_SRCDIR}"
+                            ;;
+                        *)
+                            cd "${OT_SRCDIR}/openthread" && git checkout 2aeb8b8 && cd "${OT_SRCDIR}"
+                            ;;
+                    esac
+                    options+=("-DOT_DNSSD_SERVER=ON -DOT_SRP_SERVER=ON")
+                    ;;
+                *) ;;
+            esac
+            options+=("-DOT_CMAKE_NINJA_TARGET=${OT_CMAKE_NINJA_TARGET}")
+            ;;
     esac
 
     options+=("$@")

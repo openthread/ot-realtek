@@ -30,8 +30,8 @@
 
 #include "platform-bee.h"
 
-extern int gPlatformPseudoResetLevel;
-extern int gPlatformPseudoResetLevel_zb;
+extern int     gPlatformPseudoResetLevel;
+extern int     gPlatformPseudoResetLevel_zb;
 extern uint8_t mpan_GetCurrentPANIdx(void);
 
 void __wrap_otInstanceResetRadioStack(otInstance *aInstance)
@@ -62,7 +62,7 @@ void otPlatReset(otInstance *aInstance)
 
 otPlatResetReason otPlatGetResetReason(otInstance *aInstance)
 {
-    uint32_t rst_rsn;
+    uint32_t          rst_rsn;
     otPlatResetReason reason;
     OT_UNUSED_VARIABLE(aInstance);
     // TODO: Write me!
@@ -97,4 +97,3 @@ void otPlatWakeHost(void)
 {
     // TODO: implement an operation to wake the host from sleep state.
 }
-

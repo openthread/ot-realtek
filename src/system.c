@@ -31,22 +31,22 @@
  * @brief
  *   This file includes the platform-specific initializers.
  */
+#include "openthread-system.h"
 #include "platform-bee.h"
 #include <openthread/config.h>
 #include "common/logging.hpp"
-#include "openthread-system.h"
 
 #if OPENTHREAD_CONFIG_THREAD_VERSION < OT_THREAD_VERSION_1_2
 #if OPENTHREAD_CONFIG_HEAP_EXTERNAL_ENABLE
 void *SBee2CAlloc(size_t aNum, size_t aSize)
 {
-    //return calloc(aNum, aSize);
+    // return calloc(aNum, aSize);
     return os_mem_zalloc(RAM_TYPE_DATA_ON, aNum * aSize);
 }
 
 void SBee2Free(void *aPtr)
 {
-    //free(aPtr);
+    // free(aPtr);
     os_mem_free(aPtr);
 }
 #endif
@@ -97,15 +97,9 @@ void otSysProcessDrivers(otInstance *aInstance)
 #else
 extern void *thread_task_handle;
 
-void otSysEventSignalPending(void)
-{
-    os_task_notify_give(thread_task_handle);
-}
+void otSysEventSignalPending(void) { os_task_notify_give(thread_task_handle); }
 
-void __wrap_otTaskletsSignalPending(otInstance *aInstance)
-{
-    os_task_notify_give(thread_task_handle);
-}
+void __wrap_otTaskletsSignalPending(otInstance *aInstance) { os_task_notify_give(thread_task_handle); }
 #endif
 
 int gPlatformPseudoResetLevel_zb = 0;
@@ -151,12 +145,6 @@ void zbSysProcessDrivers(otInstance *aInstance)
 
 extern void *zigbee_task_handle;
 
-void zbSysEventSignalPending(void)
-{
-    os_task_notify_give(zigbee_task_handle);
-}
+void zbSysEventSignalPending(void) { os_task_notify_give(zigbee_task_handle); }
 
-void zbTaskletsSignalPending(otInstance *aInstance)
-{
-    os_task_notify_give(zigbee_task_handle);
-}
+void zbTaskletsSignalPending(otInstance *aInstance) { os_task_notify_give(zigbee_task_handle); }

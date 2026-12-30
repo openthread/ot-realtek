@@ -35,17 +35,13 @@
  **************************************************************************************************/
 
 // Version
-static uint8_t frame_version_get(const uint8_t *p_frame)
-{
-    return p_frame[FRAME_VERSION_OFFSET] & FRAME_VERSION_MASK;
-}
+static uint8_t frame_version_get(const uint8_t *p_frame) { return p_frame[FRAME_VERSION_OFFSET] & FRAME_VERSION_MASK; }
 
 // Addressing
 
 static uint8_t addressing_offset_get(const uint8_t *p_frame)
 {
-    if ((frame_version_get(p_frame) >= FRAME_VERSION_2) &&
-        mac_802154_frame_parser_dsn_suppress_bit_is_set(p_frame))
+    if ((frame_version_get(p_frame) >= FRAME_VERSION_2) && mac_802154_frame_parser_dsn_suppress_bit_is_set(p_frame))
     {
         return PHR_SIZE + FCF_SIZE;
     }
@@ -345,8 +341,7 @@ uint8_t mac_802154_frame_parser_dst_addr_offset_get(const uint8_t *p_frame)
 
     if (dst_addr_is_present(p_frame))
     {
-        return 0 ==
-               dst_panid_offset ? addressing_offset_get(p_frame) : dst_panid_offset + PAN_ID_SIZE;
+        return 0 == dst_panid_offset ? addressing_offset_get(p_frame) : dst_panid_offset + PAN_ID_SIZE;
     }
     else
     {
@@ -509,8 +504,7 @@ uint8_t mac_802154_frame_parser_ie_header_offset_get(const uint8_t *p_frame)
  * @section Get functions
  **************************************************************************************************/
 
-const uint8_t *mac_802154_frame_parser_dst_addr_get(const uint8_t *p_frame,
-                                                    bool           *p_dst_addr_extended)
+const uint8_t *mac_802154_frame_parser_dst_addr_get(const uint8_t *p_frame, bool *p_dst_addr_extended)
 {
     uint8_t dst_addr_offset = mac_802154_frame_parser_dst_addr_offset_get(p_frame);
 
@@ -531,7 +525,8 @@ const uint8_t *mac_802154_frame_parser_dst_panid_get(const uint8_t *p_frame)
     uint8_t dst_panid_offset = mac_802154_frame_parser_dst_panid_offset_get(p_frame);
 
     return ((0 == dst_panid_offset) || (MAC_802154_FRAME_PARSER_INVALID_OFFSET == dst_panid_offset))
-           ? NULL : &p_frame[dst_panid_offset];
+               ? NULL
+               : &p_frame[dst_panid_offset];
 }
 
 const uint8_t *mac_802154_frame_parser_src_panid_get(const uint8_t *p_frame)
@@ -539,11 +534,11 @@ const uint8_t *mac_802154_frame_parser_src_panid_get(const uint8_t *p_frame)
     uint8_t src_panid_offset = mac_802154_frame_parser_src_panid_offset_get(p_frame);
 
     return ((0 == src_panid_offset) || (MAC_802154_FRAME_PARSER_INVALID_OFFSET == src_panid_offset))
-           ? NULL : &p_frame[src_panid_offset];
+               ? NULL
+               : &p_frame[src_panid_offset];
 }
 
-const uint8_t *mac_802154_frame_parser_src_addr_get(const uint8_t *p_frame,
-                                                    bool           *p_src_addr_extended)
+const uint8_t *mac_802154_frame_parser_src_addr_get(const uint8_t *p_frame, bool *p_src_addr_extended)
 {
     uint8_t src_addr_offset = mac_802154_frame_parser_src_addr_offset_get(p_frame);
 
@@ -559,8 +554,7 @@ const uint8_t *mac_802154_frame_parser_src_addr_get(const uint8_t *p_frame,
     }
 }
 
-bool mac_802154_frame_parser_mhr_parse(const uint8_t                       *p_frame,
-                                       mac_802154_frame_parser_mhr_data_t *p_fields)
+bool mac_802154_frame_parser_mhr_parse(const uint8_t *p_frame, mac_802154_frame_parser_mhr_data_t *p_fields)
 {
     uint8_t offset               = addressing_offset_get(p_frame);
     bool    is_dst_panid_present = dst_panid_is_present(p_frame);
@@ -569,7 +563,7 @@ bool mac_802154_frame_parser_mhr_parse(const uint8_t                       *p_fr
     if (is_dst_panid_present)
     {
         p_fields->p_dst_panid = &p_frame[offset];
-        offset               += PAN_ID_SIZE;
+        offset += PAN_ID_SIZE;
     }
     else
     {
@@ -580,7 +574,7 @@ bool mac_802154_frame_parser_mhr_parse(const uint8_t                       *p_fr
     {
         p_fields->p_dst_addr    = &p_frame[offset];
         p_fields->dst_addr_size = dst_addr_size_get(p_frame);
-        offset                 += (p_fields->dst_addr_size);
+        offset += (p_fields->dst_addr_size);
 
         if (p_fields->dst_addr_size == MAC_802154_FRAME_PARSER_INVALID_OFFSET)
         {
@@ -596,7 +590,7 @@ bool mac_802154_frame_parser_mhr_parse(const uint8_t                       *p_fr
     if (is_src_panid_present)
     {
         p_fields->p_src_panid = &p_frame[offset];
-        offset               += PAN_ID_SIZE;
+        offset += PAN_ID_SIZE;
     }
     else if (is_dst_panid_present)
     {
@@ -611,7 +605,7 @@ bool mac_802154_frame_parser_mhr_parse(const uint8_t                       *p_fr
     {
         p_fields->p_src_addr    = &p_frame[offset];
         p_fields->src_addr_size = src_addr_size_get(p_frame);
-        offset                 += (p_fields->src_addr_size);
+        offset += (p_fields->src_addr_size);
 
         if (p_fields->src_addr_size == MAC_802154_FRAME_PARSER_INVALID_OFFSET)
         {
@@ -643,16 +637,18 @@ const uint8_t *mac_802154_frame_parser_sec_ctrl_get(const uint8_t *p_frame)
 {
     uint8_t sec_ctrl_offset = mac_802154_frame_parser_sec_ctrl_offset_get(p_frame);
 
-    return ((0 == sec_ctrl_offset) || (MAC_802154_FRAME_PARSER_INVALID_OFFSET == sec_ctrl_offset)) ?
-           NULL : &p_frame[sec_ctrl_offset];
+    return ((0 == sec_ctrl_offset) || (MAC_802154_FRAME_PARSER_INVALID_OFFSET == sec_ctrl_offset))
+               ? NULL
+               : &p_frame[sec_ctrl_offset];
 }
 
 const uint8_t *mac_802154_frame_parser_key_id_get(const uint8_t *p_frame)
 {
     uint8_t key_id_offset = mac_802154_frame_parser_key_id_offset_get(p_frame);
 
-    return ((0 == key_id_offset) || (MAC_802154_FRAME_PARSER_INVALID_OFFSET == key_id_offset)) ?
-           NULL : &p_frame[key_id_offset];
+    return ((0 == key_id_offset) || (MAC_802154_FRAME_PARSER_INVALID_OFFSET == key_id_offset))
+               ? NULL
+               : &p_frame[key_id_offset];
 }
 
 const uint8_t *mac_802154_frame_parser_ie_header_get(const uint8_t *p_frame)

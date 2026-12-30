@@ -29,21 +29,21 @@
 /*============================================================================*
  *                              Header Files
  *============================================================================*/
-#include <os_sched.h>
-#include <string.h>
-#include <stdlib.h>
-#include <trace.h>
-#include <os_task.h>
-#include <os_sync.h>
+#include "rtl_gpio.h"
+#include "rtl_nvic.h"
 #include "rtl_pinmux.h"
 #include "rtl_rcc.h"
-#include "rtl_gpio.h"
-#include "rtl_uart.h"
 #include "rtl_tim.h"
-#include "rtl_nvic.h"
+#include "rtl_uart.h"
+#include <os_sched.h>
+#include <os_sync.h>
+#include <os_task.h>
+#include <stdlib.h>
+#include <string.h>
+#include <trace.h>
 
-#include "zb_tst_cfg.h"
 #include "vector_table_ext.h"
+#include "zb_tst_cfg.h"
 
 #include "app_section.h"
 #include "mac_driver.h"
@@ -52,9 +52,9 @@
 #include "pm.h"
 
 /** @defgroup  PERIPH_DEMO_MAIN Peripheral Main
-    * @brief Main file to initialize hardware and BT stack and start task scheduling
-    * @{
-    */
+ * @brief Main file to initialize hardware and BT stack and start task scheduling
+ * @{
+ */
 
 /*============================================================================*
  *                              Constants
@@ -63,9 +63,9 @@
 /*============================================================================*
  *                              Variables
  *============================================================================*/
-void *zb_task_handle;   //!< ZB MAC Task handle
-extern void shell_cmd_init(void);
-extern void otPlatFlashErase(uint32_t *, uint8_t);
+void          *zb_task_handle; //!< ZB MAC Task handle
+extern void    shell_cmd_init(void);
+extern void    otPlatFlashErase(uint32_t *, uint8_t);
 extern int32_t matter_kvs_clean(void);
 
 /*============================================================================*
@@ -83,17 +83,13 @@ void zb_pin_mux_init(void)
 #if (1 == BUILD_RCP)
 #ifdef BOARD_RTL8771GTV
     // UART for CLI
-    Pad_Config(config_param.tx_pin, PAD_PINMUX_MODE, PAD_IS_PWRON, PAD_PULL_UP, PAD_OUT_DISABLE,
-               PAD_OUT_HIGH);
-    Pad_Config(config_param.rx_pin, PAD_PINMUX_MODE, PAD_IS_PWRON, PAD_PULL_UP, PAD_OUT_DISABLE,
-               PAD_OUT_HIGH);
+    Pad_Config(config_param.tx_pin, PAD_PINMUX_MODE, PAD_IS_PWRON, PAD_PULL_UP, PAD_OUT_DISABLE, PAD_OUT_HIGH);
+    Pad_Config(config_param.rx_pin, PAD_PINMUX_MODE, PAD_IS_PWRON, PAD_PULL_UP, PAD_OUT_DISABLE, PAD_OUT_HIGH);
     if (((config_param.func_msk & (1 << HW_FLOWCTL_OFFSET)) == 0x00) ||
         ((config_param.func_msk & (1 << FORCE_HW_FLOWCTL_OFFSET)) == 0x00))
     {
-        Pad_Config(config_param.rts_pin, PAD_PINMUX_MODE, PAD_IS_PWRON, PAD_PULL_NONE, PAD_OUT_DISABLE,
-                   PAD_OUT_LOW);
-        Pad_Config(config_param.cts_pin, PAD_PINMUX_MODE, PAD_IS_PWRON, PAD_PULL_NONE, PAD_OUT_DISABLE,
-                   PAD_OUT_LOW);
+        Pad_Config(config_param.rts_pin, PAD_PINMUX_MODE, PAD_IS_PWRON, PAD_PULL_NONE, PAD_OUT_DISABLE, PAD_OUT_LOW);
+        Pad_Config(config_param.cts_pin, PAD_PINMUX_MODE, PAD_IS_PWRON, PAD_PULL_NONE, PAD_OUT_DISABLE, PAD_OUT_LOW);
     }
 
     Pinmux_Config(config_param.tx_pin, ZB_CLI_UART_TX);
@@ -111,13 +107,11 @@ void zb_pin_mux_init(void)
     {
         if (config_param.ext_pa_lna_ploatiry & (1 << 0))
         {
-            Pad_Config(config_param.ext_pa, PAD_PINMUX_MODE, PAD_IS_PWRON, PAD_PULL_UP, PAD_OUT_DISABLE,
-                       PAD_OUT_HIGH);
+            Pad_Config(config_param.ext_pa, PAD_PINMUX_MODE, PAD_IS_PWRON, PAD_PULL_UP, PAD_OUT_DISABLE, PAD_OUT_HIGH);
         }
         else
         {
-            Pad_Config(config_param.ext_pa, PAD_PINMUX_MODE, PAD_IS_PWRON, PAD_PULL_UP, PAD_OUT_DISABLE,
-                       PAD_OUT_LOW);
+            Pad_Config(config_param.ext_pa, PAD_PINMUX_MODE, PAD_IS_PWRON, PAD_PULL_UP, PAD_OUT_DISABLE, PAD_OUT_LOW);
         }
     }
 
@@ -126,58 +120,45 @@ void zb_pin_mux_init(void)
     {
         if (config_param.ext_pa_lna_ploatiry & (1 << 1))
         {
-            Pad_Config(config_param.ext_lna, PAD_PINMUX_MODE, PAD_IS_PWRON, PAD_PULL_UP, PAD_OUT_DISABLE,
-                       PAD_OUT_HIGH);
+            Pad_Config(config_param.ext_lna, PAD_PINMUX_MODE, PAD_IS_PWRON, PAD_PULL_UP, PAD_OUT_DISABLE, PAD_OUT_HIGH);
         }
         else
         {
-            Pad_Config(config_param.ext_lna, PAD_PINMUX_MODE, PAD_IS_PWRON, PAD_PULL_UP, PAD_OUT_DISABLE,
-                       PAD_OUT_LOW);
+            Pad_Config(config_param.ext_lna, PAD_PINMUX_MODE, PAD_IS_PWRON, PAD_PULL_UP, PAD_OUT_DISABLE, PAD_OUT_LOW);
         }
     }
 #else
     // UART for CLI
-    Pad_Config(ZB_CLI_UART_TX_PIN, PAD_PINMUX_MODE, PAD_IS_PWRON, PAD_PULL_UP, PAD_OUT_DISABLE,
-               PAD_OUT_HIGH);
-    Pad_Config(ZB_CLI_UART_RX_PIN, PAD_PINMUX_MODE, PAD_IS_PWRON, PAD_PULL_UP, PAD_OUT_DISABLE,
-               PAD_OUT_HIGH);
+    Pad_Config(ZB_CLI_UART_TX_PIN, PAD_PINMUX_MODE, PAD_IS_PWRON, PAD_PULL_UP, PAD_OUT_DISABLE, PAD_OUT_HIGH);
+    Pad_Config(ZB_CLI_UART_RX_PIN, PAD_PINMUX_MODE, PAD_IS_PWRON, PAD_PULL_UP, PAD_OUT_DISABLE, PAD_OUT_HIGH);
     Pinmux_Config(ZB_CLI_UART_TX_PIN, ZB_CLI_UART_TX);
     Pinmux_Config(ZB_CLI_UART_RX_PIN, ZB_CLI_UART_RX);
 #endif
 }
 
 POWER_CheckResult IO_UART_DLPS_Enter_Allowed = POWER_CHECK_PASS;
-POWER_CheckResult io_uart_dlps_check(void)
-{
-    return IO_UART_DLPS_Enter_Allowed;
-}
+POWER_CheckResult io_uart_dlps_check(void) { return IO_UART_DLPS_Enter_Allowed; }
 
-void io_uart_dlps_allow_enter(void)
-{
-    IO_UART_DLPS_Enter_Allowed = POWER_CHECK_PASS;
-}
+void io_uart_dlps_allow_enter(void) { IO_UART_DLPS_Enter_Allowed = POWER_CHECK_PASS; }
 
-void io_uart_dlps_disallow_enter(void)
-{
-    IO_UART_DLPS_Enter_Allowed = POWER_CHECK_FAIL;
-}
+void io_uart_dlps_disallow_enter(void) { IO_UART_DLPS_Enter_Allowed = POWER_CHECK_FAIL; }
 
 extern volatile uint32_t app_wakeup_reason;
-void io_uart_system_wakeup(void)
+void                     io_uart_system_wakeup(void)
 {
     if (System_WakeUpInterruptValue(ZB_CLI_UART_RX_PIN) == SET)
     {
         Pad_ClearWakeupINTPendingBit(ZB_CLI_UART_RX_PIN);
         System_WakeUpPinDisable(ZB_CLI_UART_RX_PIN);
         IO_UART_DLPS_Enter_Allowed = POWER_CHECK_FAIL;
-        app_wakeup_reason = APP_WAKEUP_REASON_UART_RX;
+        app_wakeup_reason          = APP_WAKEUP_REASON_UART_RX;
     }
 }
 
 void io_uart_dlps_enter(void)
 {
     /* Notes: DBG_DIRECT is only used in debug demo, do not use in app project.*/
-    //DBG_DIRECT("DLPS ENTER");
+    // DBG_DIRECT("DLPS ENTER");
     /* Switch pad to Software mode */
     Pad_ControlSelectValue(ZB_CLI_UART_TX_PIN, PAD_SW_MODE);
     Pad_ControlSelectValue(ZB_CLI_UART_RX_PIN, PAD_SW_MODE);
@@ -188,7 +169,7 @@ void io_uart_dlps_enter(void)
 void io_uart_dlps_exit(void)
 {
     /* Notes: DBG_DIRECT is only used in debug demo, do not use in app project.*/
-    //DBG_DIRECT("DLPS EXIT");
+    // DBG_DIRECT("DLPS EXIT");
     Pad_ControlSelectValue(ZB_CLI_UART_TX_PIN, PAD_PINMUX_MODE);
     Pad_ControlSelectValue(ZB_CLI_UART_RX_PIN, PAD_PINMUX_MODE);
 }
@@ -206,7 +187,8 @@ void zb_periheral_drv_init(void)
     DBG_DIRECT("uart_rts_pin %d", config_param.rts_pin);
     DBG_DIRECT("uart_cts_pin %d", config_param.cts_pin);
     DBG_DIRECT("uart_func_msk %x", config_param.func_msk);
-    DBG_DIRECT("uart_baudrate %d", config_param.baud_rate);;
+    DBG_DIRECT("uart_baudrate %d", config_param.baud_rate);
+    ;
     DBG_DIRECT("pta_dis %x", config_param.pta_dis);
     DBG_DIRECT("pta_wl_act %d", config_param.pta_wl_act);
     DBG_DIRECT("pta_bt_act %d", config_param.pta_bt_act);
@@ -222,8 +204,8 @@ extern void Zigbee_Handler_Patch(void);
 
 void zb_mac_interrupt_enable(void)
 {
-    //NVIC_InitTypeDef NVIC_InitStruct;
-    // TODO: enable MAC interrupt
+    // NVIC_InitTypeDef NVIC_InitStruct;
+    //  TODO: enable MAC interrupt
     /* share the same IRQ number with BT_MAC on FPGA temporary, so the interrupt
        shall be initialed in BT lower stack initialization */
     NVIC_SetPriority(Zigbee_IRQn, 2);
@@ -231,28 +213,24 @@ void zb_mac_interrupt_enable(void)
     RamVectorTableUpdate_ext(Zigbee_VECTORn, Zigbee_Handler_Patch);
 }
 
-int32_t edscan_level2dbm(int32_t level)
-{
-    return (level * 2) - 90;
-}
+int32_t edscan_level2dbm(int32_t level) { return (level * 2) - 90; }
 
-extern uint32_t (*lowerstack_SystemCall)(uint32_t opcode, uint32_t param, uint32_t param1,
-                                         uint32_t param2);
-extern void set_zigbee_priority(uint16_t priority, int16_t priority_min);
+extern uint32_t (*lowerstack_SystemCall)(uint32_t opcode, uint32_t param, uint32_t param1, uint32_t param2);
+extern void     set_zigbee_priority(uint16_t priority, int16_t priority_min);
 extern uint32_t get_zigbee_window_slot_imp(int16_t *prio, int16_t *prio_min);
 extern void (*modem_set_zb_cca_combination)(uint8_t comb);
 
 mac_attribute_t attr;
-mac_driver_t drv;
-pan_mac_comm_t pan_mac_comm;
-pan_mac_t pan_mac[MAX_PAN_NUM];
+mac_driver_t    drv;
+pan_mac_comm_t  pan_mac_comm;
+pan_mac_t       pan_mac[MAX_PAN_NUM];
 
 extern void mac_SetTxNCsma(bool enable);
-void zb_mac_drv_init(void)
+void        zb_mac_drv_init(void)
 {
     mac_InitAttribute(&attr);
     attr.mac_cfg.rf_early_term = 0;
-    //attr.mac_cfg.frm06_rx_early = 0;
+    // attr.mac_cfg.frm06_rx_early = 0;
 #if (BUILD_RCP == 1)
     attr.phy_arbitration_en = 0;
 #else
@@ -266,15 +244,14 @@ void zb_mac_drv_init(void)
 
 typedef void (*bt_hci_reset_handler_t)(void);
 extern void mac_RegisterBtHciResetHanlder(bt_hci_reset_handler_t handler);
-void zb_mac_drv_enable(void)
+void        zb_mac_drv_enable(void)
 {
     int8_t tx_power_default;
     mpan_CommonInit(&pan_mac_comm);
     mpan_Init(&pan_mac[0], MPAN_PAN0);
     zb_mac_drv_init();
     mac_RegisterBtHciResetHanlder(zb_mac_drv_init);
-    mac_RegisterCallback(NULL, edscan_level2dbm, set_zigbee_priority,
-                         *modem_set_zb_cca_combination);
+    mac_RegisterCallback(NULL, edscan_level2dbm, set_zigbee_priority, *modem_set_zb_cca_combination);
     mac_SetCcaMode(MAC_CCA_CS_ED);
     tx_power_default = mac_GetTXPower_patch();
     mac_SetTXPower_patch(tx_power_default);
@@ -302,20 +279,18 @@ void zb_task_init(void)
 
 /** @} */ /* End of group PERIPH_DEMO_MAIN */
 
-#define CHECK_STR_UNALIGNED(X, Y) \
-    (((uint32_t)(X) & (sizeof (uint32_t) - 1)) | \
-     ((uint32_t)(Y) & (sizeof (uint32_t) - 1)))
+#define CHECK_STR_UNALIGNED(X, Y) (((uint32_t)(X) & (sizeof(uint32_t) - 1)) | ((uint32_t)(Y) & (sizeof(uint32_t) - 1)))
 
-#define STR_OPT_BIGBLOCKSIZE     (sizeof(uint32_t) << 2)
+#define STR_OPT_BIGBLOCKSIZE (sizeof(uint32_t) << 2)
 
-#define STR_OPT_LITTLEBLOCKSIZE (sizeof (uint32_t))
+#define STR_OPT_LITTLEBLOCKSIZE (sizeof(uint32_t))
 
 APP_FLASH_TEXT_SECTION void *__wrap_memcpy(void *s1, const void *s2, size_t n)
 {
-    char *dst = (char *) s1;
-    const char *src = (const char *) s2;
+    char       *dst = (char *)s1;
+    const char *src = (const char *)s2;
 
-    uint32_t *aligned_dst;
+    uint32_t       *aligned_dst;
     const uint32_t *aligned_src;
 
     /* If the size is small, or either SRC or DST is unaligned,
@@ -363,12 +338,12 @@ APP_FLASH_TEXT_SECTION void *__wrap_memcpy(void *s1, const void *s2, size_t n)
     return s1;
 } /* _memcpy() */
 
-#define wsize   sizeof(uint32_t)
-#define wmask   (wsize - 1)
+#define wsize sizeof(uint32_t)
+#define wmask (wsize - 1)
 
 void *__wrap_memset(void *dst0, int Val, size_t length)
 {
-    size_t t;
+    size_t   t;
     uint32_t Wideval;
     uint8_t *dst;
 
@@ -396,7 +371,7 @@ void *__wrap_memset(void *dst0, int Val, size_t length)
         return (dst0);
     }
 
-    if ((Wideval = (uint32_t)Val) != 0)     /* Fill the word. */
+    if ((Wideval = (uint32_t)Val) != 0) /* Fill the word. */
     {
         Wideval = ((Wideval << 24) | (Wideval << 16) | (Wideval << 8) | Wideval); /* u_int is 32 bits. */
     }
@@ -409,8 +384,7 @@ void *__wrap_memset(void *dst0, int Val, size_t length)
         do
         {
             *dst++ = Val;
-        }
-        while (--t != 0);
+        } while (--t != 0);
     }
 
     /* Fill words.  Length was >= 2*words so we know t >= 1 here. */
@@ -419,8 +393,7 @@ void *__wrap_memset(void *dst0, int Val, size_t length)
     {
         *(uint32_t *)dst = Wideval;
         dst += wsize;
-    }
-    while (--t != 0);
+    } while (--t != 0);
 
     /* Mop up trailing bytes, if any. */
     t = length & wmask;
@@ -428,14 +401,13 @@ void *__wrap_memset(void *dst0, int Val, size_t length)
         do
         {
             *dst++ = Val;
-        }
-        while (--t != 0);
+        } while (--t != 0);
 
     return (dst0);
 }
 
-#include <string.h>
 #include "os_mem.h"
+#include <string.h>
 
 APP_FLASH_TEXT_SECTION void *__wrap__malloc_r(struct _reent *ptr, size_t size)
 {
@@ -444,10 +416,7 @@ APP_FLASH_TEXT_SECTION void *__wrap__malloc_r(struct _reent *ptr, size_t size)
     return mem;
 }
 
-APP_FLASH_TEXT_SECTION void __wrap__free_r(struct _reent *ptr, void *addr)
-{
-    os_mem_free(addr);
-}
+APP_FLASH_TEXT_SECTION void __wrap__free_r(struct _reent *ptr, void *addr) { os_mem_free(addr); }
 
 /**
  * @warning This realloc implementation has critical limitations due to os_mem API constraints.

@@ -237,4 +237,3 @@
 #endif
 
 #endif // OPENTHREAD_CORE_SBEE2_CONFIG_H_
-

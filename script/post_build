@@ -30,7 +30,7 @@
 CMAKE_TARGET="$2"
 RT_PLATFORM="$3"
 
-arm-none-eabi-objdump -S -C -l "${OUT_FOLDER}/bin/${CMAKE_TARGET}" > "${OUT_FOLDER}/bin/${CMAKE_TARGET}.asm"
+arm-none-eabi-objdump -S -C -l "${OUT_FOLDER}/bin/${CMAKE_TARGET}" >"${OUT_FOLDER}/bin/${CMAKE_TARGET}.asm"
 
 if [ "${CMAKE_TARGET}" = "ot-rcp" ]; then
     BIN_FILE="${OUT_FOLDER}/bin/${CMAKE_TARGET}.bin"
@@ -88,4 +88,4 @@ elif [ "${RT_PLATFORM}" = "rtl8752h" ]; then
         -c sha256 --aesmode CTR
 fi
 
-"$MD5_TOOL" ${MP_FILE}
+"$MD5_TOOL" "${MP_FILE}"

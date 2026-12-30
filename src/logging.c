@@ -55,9 +55,8 @@ OT_TOOL_WEAK void otPlatLog(otLogLevel aLogLevel, otLogRegion aLogRegion, const 
     vsnprintf(l_msg, 128, aFormat, ap);
     va_end(ap);
 
-    DBG_BUFFER_INTERNAL(LOG_TYPE, SUBTYPE_FORMAT, MODULE_THREAD, LEVEL_INFO, "%s", 1,
-                        TRACE_STRING(l_msg));
-    //DBG_DIRECT("%s", l_msg);
+    DBG_BUFFER_INTERNAL(LOG_TYPE, SUBTYPE_FORMAT, MODULE_THREAD, LEVEL_INFO, "%s", 1, TRACE_STRING(l_msg));
+    // DBG_DIRECT("%s", l_msg);
 }
 #endif
 #endif

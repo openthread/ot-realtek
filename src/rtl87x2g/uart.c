@@ -40,8 +40,8 @@
 #include <stddef.h>
 #include <stdio.h>
 
-#include <openthread/platform/logging.h>
 #include "openthread-system.h"
+#include <openthread/platform/logging.h>
 
 #if OPENTHREAD_CONFIG_THREAD_VERSION >= OT_THREAD_VERSION_1_2
 #include "utils/uart.h"
@@ -49,13 +49,13 @@
 #include <openthread/platform/uart.h>
 #endif
 #include "mac_driver.h"
-#if(1 == BUILD_RCP || 1 == MATTER_ENABLE_CFU)
+#if (1 == BUILD_RCP || 1 == MATTER_ENABLE_CFU)
 #include "board.h"
 #endif
 #if (FEATURE_SUPPORT_CFU && (USE_USB_CDC == USB_TYPE))
 #include "cfu.h"
-#include "usb_cfu_handle.h"
 #include "cfu_application.h"
+#include "usb_cfu_handle.h"
 #endif
 #ifdef BOARD_RTL8771GTV
 #include "zb_tst_cfg.h"
@@ -71,35 +71,34 @@ enum
 #if (ENABLE_CLI == 1 || BUILD_NCP == 1 || BUILD_RCP == 1 || ENABLE_PW_RPC == 1)
 
 static volatile uint16_t curr_rx_tail = 0;
-static volatile uint16_t rx_tail = 0;
-static volatile uint16_t rx_head = 0;
-static uint8_t rx_buffer[kReceiveBufferSize];
+static volatile uint16_t rx_tail      = 0;
+static volatile uint16_t rx_head      = 0;
+static uint8_t           rx_buffer[kReceiveBufferSize];
 
-static const uint8_t    *sTransmitBuffer = NULL;
-static volatile bool    sTransmitDone = false;
-static void *uart_tx_mutex = NULL;
-static void *uart_tx_sem = NULL;
+static const uint8_t *sTransmitBuffer = NULL;
+static volatile bool  sTransmitDone   = false;
+static void          *uart_tx_mutex   = NULL;
+static void          *uart_tx_sem     = NULL;
 
 #ifdef BUILD_USB
 
-#include "dbg_printf.h"
-#include "utils.h"
 #include "cdc.h"
-#include "usb_spec20.h"
-#include "usb_dm.h"
-#include "usb_dev_driver.h"
+#include "dbg_printf.h"
 #include "usb_cdc_driver.h"
+#include "usb_dev_driver.h"
+#include "usb_dm.h"
+#include "usb_spec20.h"
+#include "utils.h"
 
-#define  CDC_BULK_IN_EP                  0x82
-#define  CDC_BULK_OUT_EP                 0x02
+#define CDC_BULK_IN_EP 0x82
+#define CDC_BULK_OUT_EP 0x02
 
-static void *cdc_in_handle = NULL;
+static void *cdc_in_handle  = NULL;
 static void *cdc_out_handle = NULL;
 #if (FEATURE_SUPPORT_CFU && (USE_USB_CDC == USB_TYPE))
 T_CDC_PACKET_DEF cdc_packet;
 #endif
 static uint8_t usb_speed_mode = USB_SPEED_FULL;
-
 
 typedef enum
 {
@@ -109,74 +108,67 @@ typedef enum
     STRING_ID_SERIALNUM,
 } T_STRING_ID;
 
-static T_USB_DEVICE_DESC usb_dev_desc =
-{
-    .bLength                = sizeof(T_USB_DEVICE_DESC),
-    .bDescriptorType        = USB_DESC_TYPE_DEVICE,
-    .bcdUSB                 = 0x0200,
-    .bDeviceClass           = 0x02,
-    .bDeviceSubClass        = 0x00,
-    .bDeviceProtocol        = 0x00,
-    .bMaxPacketSize0        = 0x40,
-    .idVendor               = 0x0bda,
-    .idProduct              = 0x8777,
-    .bcdDevice              = 0x0200,
-    .iManufacturer          = STRING_ID_MANUFACTURER,
-    .iProduct               = STRING_ID_PRODUCT,
-    .iSerialNumber          = STRING_ID_SERIALNUM,
-    .bNumConfigurations     = 1,
+static T_USB_DEVICE_DESC usb_dev_desc = {
+    .bLength            = sizeof(T_USB_DEVICE_DESC),
+    .bDescriptorType    = USB_DESC_TYPE_DEVICE,
+    .bcdUSB             = 0x0200,
+    .bDeviceClass       = 0x02,
+    .bDeviceSubClass    = 0x00,
+    .bDeviceProtocol    = 0x00,
+    .bMaxPacketSize0    = 0x40,
+    .idVendor           = 0x0bda,
+    .idProduct          = 0x8777,
+    .bcdDevice          = 0x0200,
+    .iManufacturer      = STRING_ID_MANUFACTURER,
+    .iProduct           = STRING_ID_PRODUCT,
+    .iSerialNumber      = STRING_ID_SERIALNUM,
+    .bNumConfigurations = 1,
 };
 
-static T_STRING dev_strings[] =
-{
+static T_STRING dev_strings[] = {
     [0] =
-    {
-        .id     = STRING_ID_MANUFACTURER,
-        .s = "RealTek",
-    },
+        {
+            .id = STRING_ID_MANUFACTURER,
+            .s  = "RealTek",
+        },
     [1] =
-    {
-        .id     = STRING_ID_PRODUCT,
-        .s = "USB Dongle",
-    },
+        {
+            .id = STRING_ID_PRODUCT,
+            .s  = "USB Dongle",
+        },
     [2] =
-    {
-        .id     = STRING_ID_SERIALNUM,
-        .s = "0123456789A",
-    },
+        {
+            .id = STRING_ID_SERIALNUM,
+            .s  = "0123456789A",
+        },
     [3] =
-    {
-        .id     = STRING_ID_UNDEFINED,
-        .s = NULL,
-    },
+        {
+            .id = STRING_ID_UNDEFINED,
+            .s  = NULL,
+        },
 };
 
-T_STRING_TAB dev_stringtab =
-{
+T_STRING_TAB dev_stringtab = {
     .language = 0x0409,
-    .strings = dev_strings,
+    .strings  = dev_strings,
 };
 
-const T_STRING_TAB *const dev_stringtabs[] =
-{
+const T_STRING_TAB *const dev_stringtabs[] = {
     [0] = &dev_stringtab,
     [1] = NULL,
 };
 
-static T_USB_CONFIG_DESC usb_cfg_desc =
-{
-    .bLength = sizeof(T_USB_CONFIG_DESC),
-    .bDescriptorType = USB_DESC_TYPE_CONFIG,
-    .wTotalLength = 0xFFFF, //wTotalLength will be recomputed in usb lib according total interface descriptors
-    .bNumInterfaces = 2, //bNumInterfaces will be recomputed in usb lib according total interface num
+static T_USB_CONFIG_DESC usb_cfg_desc = {
+    .bLength             = sizeof(T_USB_CONFIG_DESC),
+    .bDescriptorType     = USB_DESC_TYPE_CONFIG,
+    .wTotalLength        = 0xFFFF, // wTotalLength will be recomputed in usb lib according total interface descriptors
+    .bNumInterfaces      = 2,      // bNumInterfaces will be recomputed in usb lib according total interface num
     .bConfigurationValue = 1,
-    .iConfiguration = 0,
-    .bmAttributes = USB_ATTRIBUTE_ALWAYS_ONE | USB_ATTRIBUTE_SELFPOWERED,
-    .bMaxPower = 250
-};
+    .iConfiguration      = 0,
+    .bmAttributes        = USB_ATTRIBUTE_ALWAYS_ONE | USB_ATTRIBUTE_SELFPOWERED,
+    .bMaxPower           = 250};
 
-static T_USB_INTERFACE_DESC cdc_std_if_desc =
-{
+static T_USB_INTERFACE_DESC cdc_std_if_desc = {
     .bLength            = sizeof(T_USB_INTERFACE_DESC),
     .bDescriptorType    = USB_DESC_TYPE_INTERFACE,
     .bInterfaceNumber   = 0,
@@ -188,175 +180,145 @@ static T_USB_INTERFACE_DESC cdc_std_if_desc =
     .iInterface         = 0,
 };
 
-static T_CDC_HEADER_FUNC_DESC cdc_header_desc =
-{
-    .bFunctionLength = sizeof(T_CDC_HEADER_FUNC_DESC),
-    .bDescriptorType = USB_DESCTYPE_CLASS_INTERFACE,
-    .bDescriptorSubtype = 0,
-    .bcdCDC = 0x0110
-};
+static T_CDC_HEADER_FUNC_DESC cdc_header_desc = {.bFunctionLength    = sizeof(T_CDC_HEADER_FUNC_DESC),
+                                                 .bDescriptorType    = USB_DESCTYPE_CLASS_INTERFACE,
+                                                 .bDescriptorSubtype = 0,
+                                                 .bcdCDC             = 0x0110};
 
-static T_CM_FUNC_DESC cm_func_desc =
-{
-    .bFunctionLength = sizeof(T_CM_FUNC_DESC),
-    .bDescriptorType = USB_DESCTYPE_CLASS_INTERFACE,
-    .bDescriptorSubtype = USB_CDC_SUBCLASS_CM,
-    .bmCapabilities = 0x03,
-    .bDataInterface = 1
-};
+static T_CM_FUNC_DESC cm_func_desc = {.bFunctionLength    = sizeof(T_CM_FUNC_DESC),
+                                      .bDescriptorType    = USB_DESCTYPE_CLASS_INTERFACE,
+                                      .bDescriptorSubtype = USB_CDC_SUBCLASS_CM,
+                                      .bmCapabilities     = 0x03,
+                                      .bDataInterface     = 1};
 
-static T_CDC_ACM_FUNC_DESC acm_func_desc =
-{
-    .bFunctionLength = sizeof(T_CDC_ACM_FUNC_DESC),
-    .bDescriptorType = USB_DESCTYPE_CLASS_INTERFACE,
+static T_CDC_ACM_FUNC_DESC acm_func_desc = {
+    .bFunctionLength    = sizeof(T_CDC_ACM_FUNC_DESC),
+    .bDescriptorType    = USB_DESCTYPE_CLASS_INTERFACE,
     .bDescriptorSubtype = USB_CDC_SUBCLASS_ACM,
-    .bmCapabilities = 0x02,
+    .bmCapabilities     = 0x02,
 };
 
-static T_CDC_UNION_FUNC_DESC cdc_union_desc =
-{
-    .bFunctionLength = sizeof(T_CDC_UNION_FUNC_DESC),
-    .bDescriptorType = USB_DESCTYPE_CLASS_INTERFACE,
-    .bDescriptorSubtype = 0x06,
-    .bControlInterface = 0,   // intf num of cdc_std_if_desc
-    .bSubordinateInterface = 1   // intf num of cdc_std_data_if_desc
+static T_CDC_UNION_FUNC_DESC cdc_union_desc = {
+    .bFunctionLength       = sizeof(T_CDC_UNION_FUNC_DESC),
+    .bDescriptorType       = USB_DESCTYPE_CLASS_INTERFACE,
+    .bDescriptorSubtype    = 0x06,
+    .bControlInterface     = 0, // intf num of cdc_std_if_desc
+    .bSubordinateInterface = 1  // intf num of cdc_std_data_if_desc
 };
 
-static T_USB_ENDPOINT_DESC int_in_ep_desc_fs =
-{
-    .bLength           = sizeof(T_USB_ENDPOINT_DESC),
-    .bDescriptorType   = USB_DESC_TYPE_ENDPOINT,
-    .bEndpointAddress  = USB_DIR_IN | 0x01,
-    .bmAttributes      = USB_EP_TYPE_INT,
-    .wMaxPacketSize    = 0x40,
-    .bInterval         = 1,
+static T_USB_ENDPOINT_DESC int_in_ep_desc_fs = {
+    .bLength          = sizeof(T_USB_ENDPOINT_DESC),
+    .bDescriptorType  = USB_DESC_TYPE_ENDPOINT,
+    .bEndpointAddress = USB_DIR_IN | 0x01,
+    .bmAttributes     = USB_EP_TYPE_INT,
+    .wMaxPacketSize   = 0x40,
+    .bInterval        = 1,
 };
 
-static T_USB_ENDPOINT_DESC int_in_ep_desc_hs =
-{
-    .bLength           = sizeof(T_USB_ENDPOINT_DESC),
-    .bDescriptorType   = USB_DESC_TYPE_ENDPOINT,
-    .bEndpointAddress  = USB_DIR_IN | 0x01,
-    .bmAttributes      = USB_EP_TYPE_INT,
-    .wMaxPacketSize    = 0x40,
-    .bInterval         = 4,
+static T_USB_ENDPOINT_DESC int_in_ep_desc_hs = {
+    .bLength          = sizeof(T_USB_ENDPOINT_DESC),
+    .bDescriptorType  = USB_DESC_TYPE_ENDPOINT,
+    .bEndpointAddress = USB_DIR_IN | 0x01,
+    .bmAttributes     = USB_EP_TYPE_INT,
+    .wMaxPacketSize   = 0x40,
+    .bInterval        = 4,
 };
 
-static T_USB_INTERFACE_DESC cdc_std_data_if_desc =
-{
-    .bLength = sizeof(T_USB_INTERFACE_DESC),
-    .bDescriptorType = USB_DESC_TYPE_INTERFACE,
-    .bInterfaceNumber = 1,
-    .bAlternateSetting = 0,
-    .bNumEndpoints = 2,
-    .bInterfaceClass = USB_CLASS_CDC_DATA,
-    .bInterfaceSubClass = 0,
-    .bInterfaceProtocol = 0, // Common AT commands
-    .iInterface = 0
+static T_USB_INTERFACE_DESC cdc_std_data_if_desc = {.bLength            = sizeof(T_USB_INTERFACE_DESC),
+                                                    .bDescriptorType    = USB_DESC_TYPE_INTERFACE,
+                                                    .bInterfaceNumber   = 1,
+                                                    .bAlternateSetting  = 0,
+                                                    .bNumEndpoints      = 2,
+                                                    .bInterfaceClass    = USB_CLASS_CDC_DATA,
+                                                    .bInterfaceSubClass = 0,
+                                                    .bInterfaceProtocol = 0, // Common AT commands
+                                                    .iInterface         = 0};
+
+static T_USB_ENDPOINT_DESC bulk_in_ep_desc_fs = {
+    .bLength          = sizeof(T_USB_ENDPOINT_DESC),
+    .bDescriptorType  = USB_DESC_TYPE_ENDPOINT,
+    .bEndpointAddress = USB_DIR_IN | 0x02,
+    .bmAttributes     = USB_EP_TYPE_BULK,
+    .wMaxPacketSize   = 0x40,
+    .bInterval        = 0,
 };
 
-static T_USB_ENDPOINT_DESC bulk_in_ep_desc_fs =
-{
-    .bLength           = sizeof(T_USB_ENDPOINT_DESC),
-    .bDescriptorType   = USB_DESC_TYPE_ENDPOINT,
-    .bEndpointAddress  = USB_DIR_IN | 0x02,
-    .bmAttributes      = USB_EP_TYPE_BULK,
-    .wMaxPacketSize    = 0x40,
-    .bInterval         = 0,
+static T_USB_ENDPOINT_DESC bulk_in_ep_desc_hs = {
+    .bLength          = sizeof(T_USB_ENDPOINT_DESC),
+    .bDescriptorType  = USB_DESC_TYPE_ENDPOINT,
+    .bEndpointAddress = USB_DIR_IN | 0x02,
+    .bmAttributes     = USB_EP_TYPE_BULK,
+    .wMaxPacketSize   = 512,
+    .bInterval        = 0,
 };
 
-static T_USB_ENDPOINT_DESC bulk_in_ep_desc_hs =
-{
-    .bLength           = sizeof(T_USB_ENDPOINT_DESC),
-    .bDescriptorType   = USB_DESC_TYPE_ENDPOINT,
-    .bEndpointAddress  = USB_DIR_IN | 0x02,
-    .bmAttributes      = USB_EP_TYPE_BULK,
-    .wMaxPacketSize    = 512,
-    .bInterval         = 0,
+static T_USB_ENDPOINT_DESC bulk_out_ep_desc_fs = {
+    .bLength          = sizeof(T_USB_ENDPOINT_DESC),
+    .bDescriptorType  = USB_DESC_TYPE_ENDPOINT,
+    .bEndpointAddress = USB_DIR_OUT | 0x02,
+    .bmAttributes     = USB_EP_TYPE_BULK,
+    .wMaxPacketSize   = 0x40,
+    .bInterval        = 0,
 };
 
-static T_USB_ENDPOINT_DESC bulk_out_ep_desc_fs =
-{
-    .bLength           = sizeof(T_USB_ENDPOINT_DESC),
-    .bDescriptorType   = USB_DESC_TYPE_ENDPOINT,
-    .bEndpointAddress  = USB_DIR_OUT | 0x02,
-    .bmAttributes      = USB_EP_TYPE_BULK,
-    .wMaxPacketSize    = 0x40,
-    .bInterval         = 0,
+static T_USB_ENDPOINT_DESC bulk_out_ep_desc_hs = {
+    .bLength          = sizeof(T_USB_ENDPOINT_DESC),
+    .bDescriptorType  = USB_DESC_TYPE_ENDPOINT,
+    .bEndpointAddress = USB_DIR_OUT | 0x02,
+    .bmAttributes     = USB_EP_TYPE_BULK,
+    .wMaxPacketSize   = 512,
+    .bInterval        = 0,
 };
 
-static T_USB_ENDPOINT_DESC bulk_out_ep_desc_hs =
-{
-    .bLength           = sizeof(T_USB_ENDPOINT_DESC),
-    .bDescriptorType   = USB_DESC_TYPE_ENDPOINT,
-    .bEndpointAddress  = USB_DIR_OUT | 0x02,
-    .bmAttributes      = USB_EP_TYPE_BULK,
-    .wMaxPacketSize    = 512,
-    .bInterval         = 0,
-};
-
-static void *cdc_if0_descs_fs[] =
-{
-    (void *) &cdc_std_if_desc,
-    (void *) &cdc_header_desc,
-    (void *) &cm_func_desc,
-    (void *) &acm_func_desc,
-    (void *) &cdc_union_desc,
-    (void *) &int_in_ep_desc_fs,
+static void *cdc_if0_descs_fs[] = {
+    (void *)&cdc_std_if_desc,
+    (void *)&cdc_header_desc,
+    (void *)&cm_func_desc,
+    (void *)&acm_func_desc,
+    (void *)&cdc_union_desc,
+    (void *)&int_in_ep_desc_fs,
     NULL,
 };
 
-static void *cdc_if0_descs_hs[] =
-{
-    (void *) &cdc_std_if_desc,
-    (void *) &cdc_header_desc,
-    (void *) &cm_func_desc,
-    (void *) &acm_func_desc,
-    (void *) &cdc_union_desc,
-    (void *) &int_in_ep_desc_hs,
+static void *cdc_if0_descs_hs[] = {
+    (void *)&cdc_std_if_desc,
+    (void *)&cdc_header_desc,
+    (void *)&cm_func_desc,
+    (void *)&acm_func_desc,
+    (void *)&cdc_union_desc,
+    (void *)&int_in_ep_desc_hs,
     NULL,
 };
 
-static void *cdc_if1_descs_fs[] =
-{
-    (void *) &cdc_std_data_if_desc,
-    (void *) &bulk_in_ep_desc_fs,
-    (void *) &bulk_out_ep_desc_fs,
+static void *cdc_if1_descs_fs[] = {
+    (void *)&cdc_std_data_if_desc,
+    (void *)&bulk_in_ep_desc_fs,
+    (void *)&bulk_out_ep_desc_fs,
     NULL,
 };
 
-static void *cdc_if1_descs_hs[] =
-{
-    (void *) &cdc_std_data_if_desc,
-    (void *) &bulk_in_ep_desc_hs,
-    (void *) &bulk_out_ep_desc_hs,
+static void *cdc_if1_descs_hs[] = {
+    (void *)&cdc_std_data_if_desc,
+    (void *)&bulk_in_ep_desc_hs,
+    (void *)&bulk_out_ep_desc_hs,
     NULL,
 };
 
 static volatile bool usb_uart_ready = false;
-void SetControlLineStateCb(uint16_t wValue)
+void                 SetControlLineStateCb(uint16_t wValue)
 {
     DBG_DIRECT("SetControlLineStateCb %x", wValue);
     usb_uart_ready = (wValue & 0x0001) ? true : false;
 }
 
-void SetLineCondigCb(T_LINE_CODING Line_condig)
-{
-    DBG_DIRECT("SetLineCondigCb");
-}
+void SetLineCondigCb(T_LINE_CODING Line_condig) { DBG_DIRECT("SetLineCondigCb"); }
 
-void GetLineCondigCb(void)
-{
-    DBG_DIRECT("GetLineCondigCb");
-}
+void GetLineCondigCb(void) { DBG_DIRECT("GetLineCondigCb"); }
 
-static volatile uint16_t sRemainLength = 0;
+static volatile uint16_t sRemainLength   = 0;
 static volatile uint16_t sTransmitLength = 0;
 
-void CdcSendDataCb(void *handle, void *buf, uint32_t len, int status)
-{
-    os_sem_give(uart_tx_sem);
-}
+void CdcSendDataCb(void *handle, void *buf, uint32_t len, int status) { os_sem_give(uart_tx_sem); }
 
 void CdcRecvDataCb(void *handle, void *buf, uint32_t len, int status)
 {
@@ -371,9 +333,9 @@ void CdcRecvDataCb(void *handle, void *buf, uint32_t len, int status)
         cdc_packet.payload_len = len;
         /* Send Msg to App task */
         T_IO_MSG uart_handle_msg;
-        uart_handle_msg.type  = IO_MSG_TYPE_UART;
+        uart_handle_msg.type    = IO_MSG_TYPE_UART;
         uart_handle_msg.subtype = IO_MSG_UART_RX;
-        uart_handle_msg.u.buf    = (void *)(&cdc_packet);
+        uart_handle_msg.u.buf   = (void *)(&cdc_packet);
         extern bool app_send_msg_to_apptask(T_IO_MSG * p_msg);
         if (false == app_send_msg_to_apptask(&uart_handle_msg))
         {
@@ -402,7 +364,7 @@ void CdcRecvDataCb(void *handle, void *buf, uint32_t len, int status)
         for (uint32_t i = 0; i < len; i++)
         {
             rx_buffer[rx_tail] = recv[i];
-            rx_tail = (rx_tail + 1) % kReceiveBufferSize;
+            rx_tail            = (rx_tail + 1) % kReceiveBufferSize;
         }
 #if (ENABLE_PW_RPC != 1)
         BEE_EventSend(UART_RX, 0);
@@ -424,23 +386,14 @@ void app_usb_spd_cb(uint8_t speed)
         out_mtu = 0x40;
     }
 
-    T_USB_CDC_DRIVER_ATTR out_attr =
-    {
-        .zlp = 1,
-        .high_throughput = 0,
-        .congestion_ctrl = CDC_DRIVER_CONGESTION_CTRL_DROP_CUR,
-        .rsv = 0,
-        .mtu = out_mtu
-    };
+    T_USB_CDC_DRIVER_ATTR out_attr = {.zlp             = 1,
+                                      .high_throughput = 0,
+                                      .congestion_ctrl = CDC_DRIVER_CONGESTION_CTRL_DROP_CUR,
+                                      .rsv             = 0,
+                                      .mtu             = out_mtu};
 
-    T_USB_CDC_DRIVER_ATTR in_attr =
-    {
-        .zlp = 1,
-        .high_throughput = 0,
-        .congestion_ctrl = CDC_DRIVER_CONGESTION_CTRL_DROP_CUR,
-        .rsv = 0,
-        .mtu = 512
-    };
+    T_USB_CDC_DRIVER_ATTR in_attr = {
+        .zlp = 1, .high_throughput = 0, .congestion_ctrl = CDC_DRIVER_CONGESTION_CTRL_DROP_CUR, .rsv = 0, .mtu = 512};
 
     if (!cdc_in_handle)
     {
@@ -454,14 +407,14 @@ void app_usb_spd_cb(uint8_t speed)
 }
 
 static char hex_str[29] = {0};
-void convert_euid_to_hex_string()
+void        convert_euid_to_hex_string()
 {
     const uint8_t *euid_ptr = get_ic_euid();
     for (int i = 0; i < 14; i++)
     {
         snprintf(&hex_str[i * 2], 3, "%02x", euid_ptr[i]);
     }
-    hex_str[28] = '\0';
+    hex_str[28]      = '\0';
     dev_strings[2].s = hex_str;
 }
 
@@ -487,12 +440,12 @@ void uart_init_internal(void)
     void *inst1 = usb_cdc_driver_inst_alloc();
     usb_cdc_driver_if_desc_register(inst1, (void *)cdc_if1_descs_hs, (void *)cdc_if1_descs_fs);
 
-    T_LINE_CODING LineCoding = {.dwDTERate = 921600, .bCharFormat = 0, .bParityType = 0, .bDataBits = 8 };
+    T_LINE_CODING LineCoding = {.dwDTERate = 921600, .bCharFormat = 0, .bParityType = 0, .bDataBits = 8};
     usb_cdc_driver_linecoding(inst0, LineCoding);
 
-    T_USB_CDC_DRIVER_CBS cbs = {NULL};
-    cbs.pfnGetLineCondigCb = GetLineCondigCb;
-    cbs.pfnSetLineCondigCb = SetLineCondigCb;
+    T_USB_CDC_DRIVER_CBS cbs     = {NULL};
+    cbs.pfnGetLineCondigCb       = GetLineCondigCb;
+    cbs.pfnSetLineCondigCb       = SetLineCondigCb;
     cbs.pfnSetControlLineStateCb = SetControlLineStateCb;
     usb_cdc_driver_cbs_register(inst0, &cbs);
 
@@ -502,7 +455,7 @@ void uart_init_internal(void)
 }
 
 extern void usb_isr_set_priority(uint8_t priority);
-void usb_start(void)
+void        usb_start(void)
 {
     usb_isr_set_priority(2);
     usb_dm_start(false);
@@ -545,7 +498,7 @@ void uart_send(const uint8_t *aBuf, uint16_t aBufLength)
     if (usb_uart_ready)
     {
         os_mutex_take(uart_tx_mutex, 0xffffffff);
-        sRemainLength = aBufLength;
+        sRemainLength   = aBufLength;
         sTransmitLength = 0;
         while (sRemainLength > 0)
         {
@@ -583,8 +536,7 @@ otError otPlatUartSend(const uint8_t *aBuf, uint16_t aBufLength)
 bool app_usb_send_dfu_data(uint8_t report_id, uint8_t *data, uint16_t len)
 {
     uint8_t *send_buf = NULL;
-    bool ret = false;
-
+    bool     ret      = false;
 
     os_mutex_take(uart_tx_mutex, 0xffffffff);
     send_buf = malloc(len + 1);
@@ -626,20 +578,16 @@ extern int bee_getchar(uint8_t *read_byte)
     }
 
     *read_byte = rx_buffer[rx_head];
-    rx_head = (rx_head + 1) % kReceiveBufferSize;
+    rx_head    = (rx_head + 1) % kReceiveBufferSize;
 
     return OT_ERROR_NONE;
 }
 
-void BEE_UartTx(void)
-{
-}
+void BEE_UartTx(void) {}
 
-void BEE_UartRx(void)
-{
-}
+void BEE_UartRx(void) {}
 
-#else // (ENABLE_PW_RPC == 1)
+#else  // (ENABLE_PW_RPC == 1)
 
 void BEE_UartTx(void)
 {
@@ -667,8 +615,7 @@ void BEE_UartRx(void)
             otPlatUartReceived(&rx_buffer[rx_head], tail - rx_head);
             rx_head = tail;
         }
-    }
-    while (0);
+    } while (0);
 }
 #endif // (ENABLE_PW_RPC == 1)
 
@@ -678,10 +625,10 @@ void BEE_UartRx(void)
 extern void io_uart_dlps_allow_enter(void);
 #endif
 
-#define UART_TX_GDMA_CHANNEL_NUM        GDMA_CH_NUM4
-#define UART_TX_GDMA_CHANNEL            GDMA_Channel4
-#define UART_TX_GDMA_CHANNEL_IRQN       GDMA_Channel4_IRQn
-#define UART_TX_GDMA_CHANNEL_VECTORN    GDMA0_Channel4_VECTORn
+#define UART_TX_GDMA_CHANNEL_NUM GDMA_CH_NUM4
+#define UART_TX_GDMA_CHANNEL GDMA_Channel4
+#define UART_TX_GDMA_CHANNEL_IRQN GDMA_Channel4_IRQn
+#define UART_TX_GDMA_CHANNEL_VECTORN GDMA0_Channel4_VECTORn
 
 static volatile uint16_t sTransmitLength = 0;
 
@@ -701,46 +648,46 @@ void uart_init_internal(void)
     UART_StructInit(&UART_InitStruct);
 #if (ENABLE_PW_RPC == 1)
     // Baud rate = 115200
-    UART_InitStruct.div = 20;
-    UART_InitStruct.ovsr = 12;
+    UART_InitStruct.div      = 20;
+    UART_InitStruct.ovsr     = 12;
     UART_InitStruct.ovsr_adj = 0x252;
 #else
 #ifdef BOARD_RTL8771GTV
     switch (config_param.baud_rate)
     {
     case RCP_BAUDRATE_115200:
-        UART_InitStruct.div = 0x38;
-        UART_InitStruct.ovsr = 1;
+        UART_InitStruct.div      = 0x38;
+        UART_InitStruct.ovsr     = 1;
         UART_InitStruct.ovsr_adj = 3;
         break;
 
     case RCP_BAUDRATE_230400:
-        UART_InitStruct.div = 0x1C;
-        UART_InitStruct.ovsr = 1;
+        UART_InitStruct.div      = 0x1C;
+        UART_InitStruct.ovsr     = 1;
         UART_InitStruct.ovsr_adj = 3;
         break;
 
     case RCP_BAUDRATE_460800:
-        UART_InitStruct.div = 0xE;
-        UART_InitStruct.ovsr = 1;
+        UART_InitStruct.div      = 0xE;
+        UART_InitStruct.ovsr     = 1;
         UART_InitStruct.ovsr_adj = 3;
         break;
 
     case RCP_BAUDRATE_921600:
-        UART_InitStruct.div = 7;
-        UART_InitStruct.ovsr = 1;
+        UART_InitStruct.div      = 7;
+        UART_InitStruct.ovsr     = 1;
         UART_InitStruct.ovsr_adj = 3;
         break;
 
     case RCP_BAUDRATE_1000000:
-        UART_InitStruct.div = 8;
-        UART_InitStruct.ovsr = 0;
+        UART_InitStruct.div      = 8;
+        UART_InitStruct.ovsr     = 0;
         UART_InitStruct.ovsr_adj = 0;
         break;
 
     case RCP_BAUDRATE_2000000:
-        UART_InitStruct.div = 4;
-        UART_InitStruct.ovsr = 0;
+        UART_InitStruct.div      = 4;
+        UART_InitStruct.ovsr     = 0;
         UART_InitStruct.ovsr_adj = 0;
         break;
 
@@ -749,15 +696,15 @@ void uart_init_internal(void)
         {
             DBG_DIRECT("baurdate %d not support, set to 921600", config_param.baud_rate);
         }
-        UART_InitStruct.div = 7;
-        UART_InitStruct.ovsr = 1;
+        UART_InitStruct.div      = 7;
+        UART_InitStruct.ovsr     = 1;
         UART_InitStruct.ovsr_adj = 3;
         break;
     }
 #else
     // Baud rate = 921600
-    UART_InitStruct.div = 7;
-    UART_InitStruct.ovsr = 1;
+    UART_InitStruct.div      = 7;
+    UART_InitStruct.ovsr     = 1;
     UART_InitStruct.ovsr_adj = 3;
 #endif
 #endif
@@ -767,33 +714,33 @@ void uart_init_internal(void)
         ((config_param.func_msk & (1 << FORCE_HW_FLOWCTL_OFFSET)) == 0x00))
     {
         DBG_DIRECT("enable flow control");
-        UART_InitStruct.UART_HardwareFlowControl   = UART_HW_FLOW_CTRL_ENABLE;
+        UART_InitStruct.UART_HardwareFlowControl = UART_HW_FLOW_CTRL_ENABLE;
     }
 #endif
 #if defined(DLPS_EN) && (DLPS_EN == 1)
     UART_InitStruct.rxTriggerLevel = 1;
-    UART_InitStruct.UART_IdleTime       = UART_RX_IDLE_1BYTE;      //idle interrupt wait time
+    UART_InitStruct.UART_IdleTime  = UART_RX_IDLE_1BYTE; // idle interrupt wait time
     UART_Init(OT_UART, &UART_InitStruct);
 
     UART_INTConfig(OT_UART, UART_INT_RD_AVA, ENABLE);
-    NVIC_InitStruct.NVIC_IRQChannel = OT_UART_IRQN;
-    NVIC_InitStruct.NVIC_IRQChannelCmd = (FunctionalState)ENABLE;
+    NVIC_InitStruct.NVIC_IRQChannel         = OT_UART_IRQN;
+    NVIC_InitStruct.NVIC_IRQChannelCmd      = (FunctionalState)ENABLE;
     NVIC_InitStruct.NVIC_IRQChannelPriority = 3;
     NVIC_Init(&NVIC_InitStruct);
     RamVectorTableUpdate_ext(OT_UART_VECTORn, OT_UARTIntHandler);
 #else
-    UART_InitStruct.rxTriggerLevel = 16;
-    UART_InitStruct.UART_IdleTime       = UART_RX_IDLE_1BYTE;      //idle interrupt wait time
-    UART_InitStruct.UART_DmaEn          = UART_DMA_ENABLE;
-    UART_InitStruct.UART_TxWaterLevel   = 15; /* Better to equal: TX_FIFO_SIZE - GDMA_MSize */
-    UART_InitStruct.UART_RxWaterLevel   = 1;  /* Better to equal: GDMA_MSize */
-    UART_InitStruct.UART_TxDmaEn        = ENABLE;
+    UART_InitStruct.rxTriggerLevel    = 16;
+    UART_InitStruct.UART_IdleTime     = UART_RX_IDLE_1BYTE; // idle interrupt wait time
+    UART_InitStruct.UART_DmaEn        = UART_DMA_ENABLE;
+    UART_InitStruct.UART_TxWaterLevel = 15; /* Better to equal: TX_FIFO_SIZE - GDMA_MSize */
+    UART_InitStruct.UART_RxWaterLevel = 1;  /* Better to equal: GDMA_MSize */
+    UART_InitStruct.UART_TxDmaEn      = ENABLE;
     UART_Init(OT_UART, &UART_InitStruct);
 
     UART_INTConfig(OT_UART, UART_INT_RD_AVA, ENABLE);
     UART_INTConfig(OT_UART, UART_INT_RX_IDLE, ENABLE);
-    NVIC_InitStruct.NVIC_IRQChannel = OT_UART_IRQN;
-    NVIC_InitStruct.NVIC_IRQChannelCmd = (FunctionalState)ENABLE;
+    NVIC_InitStruct.NVIC_IRQChannel         = OT_UART_IRQN;
+    NVIC_InitStruct.NVIC_IRQChannelCmd      = (FunctionalState)ENABLE;
     NVIC_InitStruct.NVIC_IRQChannelPriority = 3;
     NVIC_Init(&NVIC_InitStruct);
     RamVectorTableUpdate_ext(OT_UART_VECTORn, OT_UARTIntHandler);
@@ -802,35 +749,32 @@ void uart_init_internal(void)
     /*--------------GDMA init-----------------------------*/
     GDMA_InitTypeDef GDMA_InitStruct;
     GDMA_StructInit(&GDMA_InitStruct);
-    GDMA_InitStruct.GDMA_ChannelNum       = UART_TX_GDMA_CHANNEL_NUM;
-    GDMA_InitStruct.GDMA_DIR              = GDMA_DIR_MemoryToPeripheral;
-    GDMA_InitStruct.GDMA_BufferSize       = 256;
-    GDMA_InitStruct.GDMA_SourceInc        = DMA_SourceInc_Inc;
-    GDMA_InitStruct.GDMA_DestinationInc   = DMA_DestinationInc_Fix;
-    GDMA_InitStruct.GDMA_SourceDataSize   = GDMA_DataSize_Byte;
+    GDMA_InitStruct.GDMA_ChannelNum          = UART_TX_GDMA_CHANNEL_NUM;
+    GDMA_InitStruct.GDMA_DIR                 = GDMA_DIR_MemoryToPeripheral;
+    GDMA_InitStruct.GDMA_BufferSize          = 256;
+    GDMA_InitStruct.GDMA_SourceInc           = DMA_SourceInc_Inc;
+    GDMA_InitStruct.GDMA_DestinationInc      = DMA_DestinationInc_Fix;
+    GDMA_InitStruct.GDMA_SourceDataSize      = GDMA_DataSize_Byte;
     GDMA_InitStruct.GDMA_DestinationDataSize = GDMA_DataSize_Byte;
-    GDMA_InitStruct.GDMA_SourceMsize      = GDMA_Msize_1;
-    GDMA_InitStruct.GDMA_DestinationMsize = GDMA_Msize_1;
-    GDMA_InitStruct.GDMA_SourceAddr       = 0;
-    GDMA_InitStruct.GDMA_DestinationAddr  = (uint32_t)(&(OT_UART->UART_RBR_THR));
-    GDMA_InitStruct.GDMA_DestHandshake    = GDMA_Handshake_UART3_TX;
-    GDMA_InitStruct.GDMA_ChannelPriority  = 2;
+    GDMA_InitStruct.GDMA_SourceMsize         = GDMA_Msize_1;
+    GDMA_InitStruct.GDMA_DestinationMsize    = GDMA_Msize_1;
+    GDMA_InitStruct.GDMA_SourceAddr          = 0;
+    GDMA_InitStruct.GDMA_DestinationAddr     = (uint32_t)(&(OT_UART->UART_RBR_THR));
+    GDMA_InitStruct.GDMA_DestHandshake       = GDMA_Handshake_UART3_TX;
+    GDMA_InitStruct.GDMA_ChannelPriority     = 2;
     GDMA_Init(UART_TX_GDMA_CHANNEL, &GDMA_InitStruct);
 
     /*-----------------GDMA IRQ init-------------------*/
     GDMA_INTConfig(UART_TX_GDMA_CHANNEL_NUM, GDMA_INT_Transfer, ENABLE);
-    NVIC_InitStruct.NVIC_IRQChannel = UART_TX_GDMA_CHANNEL_IRQN;
+    NVIC_InitStruct.NVIC_IRQChannel         = UART_TX_GDMA_CHANNEL_IRQN;
     NVIC_InitStruct.NVIC_IRQChannelPriority = 3;
-    NVIC_InitStruct.NVIC_IRQChannelCmd = ENABLE;
+    NVIC_InitStruct.NVIC_IRQChannelCmd      = ENABLE;
     NVIC_Init(&NVIC_InitStruct);
     RamVectorTableUpdate_ext(UART_TX_GDMA_CHANNEL_VECTORN, UART_TX_GDMA_Handler);
 #endif
 }
 
-otError otPlatUartEnable(void)
-{
-    return OT_ERROR_NONE;
-}
+otError otPlatUartEnable(void) { return OT_ERROR_NONE; }
 
 otError otPlatUartDisable(void)
 {
@@ -848,7 +792,7 @@ void uart_send(const uint8_t *aBuf, uint16_t aBufLength)
     }
 #else
     GDMA_SetSourceAddress(UART_TX_GDMA_CHANNEL, (uint32_t)aBuf);
-    GDMA_SetDestinationAddress(UART_TX_GDMA_CHANNEL, (uint32_t) & (OT_UART->UART_RBR_THR));
+    GDMA_SetDestinationAddress(UART_TX_GDMA_CHANNEL, (uint32_t)&(OT_UART->UART_RBR_THR));
     GDMA_SetBufferSize(UART_TX_GDMA_CHANNEL, aBufLength);
     GDMA_Cmd(UART_TX_GDMA_CHANNEL_NUM, ENABLE);
     os_sem_take(uart_tx_sem, 0xffffffff);
@@ -869,7 +813,7 @@ otError otPlatUartSend(const uint8_t *aBuf, uint16_t aBufLength)
 extern int bee_putchar(const uint8_t *aBuf)
 {
     GDMA_SetSourceAddress(UART_TX_GDMA_CHANNEL, (uint32_t)aBuf);
-    GDMA_SetDestinationAddress(UART_TX_GDMA_CHANNEL, (uint32_t) & (OT_UART->UART_RBR_THR));
+    GDMA_SetDestinationAddress(UART_TX_GDMA_CHANNEL, (uint32_t)&(OT_UART->UART_RBR_THR));
     GDMA_SetBufferSize(UART_TX_GDMA_CHANNEL, 1);
     GDMA_Cmd(UART_TX_GDMA_CHANNEL_NUM, ENABLE);
     os_sem_take(uart_tx_sem, 0xffffffff);
@@ -885,24 +829,18 @@ extern int bee_getchar(uint8_t *read_byte)
     }
 
     *read_byte = rx_buffer[rx_head];
-    rx_head = (rx_head + 1) % kReceiveBufferSize;
+    rx_head    = (rx_head + 1) % kReceiveBufferSize;
 
     DBG_DIRECT("bee_getchar %c", *read_byte);
 
     return OT_ERROR_NONE;
 }
 
-void BEE_UartTx(void)
-{
-}
+void BEE_UartTx(void) {}
 
-void BEE_UartRx(void)
-{
-}
+void BEE_UartRx(void) {}
 #else // (ENABLE_PW_RPC == 1)
-void BEE_UartTx(void)
-{
-}
+void BEE_UartTx(void) {}
 
 void BEE_UartRx(void)
 {
@@ -948,7 +886,7 @@ APP_RAM_TEXT_SECTION void OT_UARTIntHandler(void)
         for (uint16_t i = 0; i < len; i++)
         {
             rx_buffer[rx_tail] = OT_UART->UART_RBR_THR;
-            rx_tail = (rx_tail + 1) % kReceiveBufferSize;
+            rx_tail            = (rx_tail + 1) % kReceiveBufferSize;
         }
         curr_rx_tail = rx_tail;
         BEE_EventSend(UART_RX, 0);
@@ -973,7 +911,7 @@ APP_RAM_TEXT_SECTION void OT_UARTIntHandler(void)
         for (uint16_t i = 0; i < len; i++)
         {
             rx_buffer[rx_tail] = OT_UART->UART_RBR_THR;
-            rx_tail = (rx_tail + 1) % kReceiveBufferSize;
+            rx_tail            = (rx_tail + 1) % kReceiveBufferSize;
         }
         UART_INTConfig(OT_UART, UART_INT_RX_IDLE, ENABLE);
 #if (ENABLE_PW_RPC != 1)
@@ -991,7 +929,7 @@ APP_RAM_TEXT_SECTION void OT_UARTIntHandler(void)
         for (uint16_t i = 0; i < len; i++)
         {
             rx_buffer[rx_tail] = OT_UART->UART_RBR_THR;
-            rx_tail = (rx_tail + 1) % kReceiveBufferSize;
+            rx_tail            = (rx_tail + 1) % kReceiveBufferSize;
         }
         break;
 
@@ -1004,33 +942,18 @@ APP_RAM_TEXT_SECTION void OT_UARTIntHandler(void)
 }
 #endif // BUILD_USB
 
-otError otPlatUartFlush(void)
-{
-    return OT_ERROR_NONE;
-}
+otError otPlatUartFlush(void) { return OT_ERROR_NONE; }
 
 #else // (ENABLE_CLI == 1 || BUILD_NCP == 1 || BUILD_RCP == 1 || ENABLE_PW_RPC == 1)
 
-void uart_init_internal(void)
-{
+void uart_init_internal(void) {}
 
-}
+void uart_send(const uint8_t *aBuf, uint16_t aBufLength) {}
 
-void uart_send(const uint8_t *aBuf, uint16_t aBufLength)
-{
-}
+otError otPlatUartSend(const uint8_t *aBuf, uint16_t aBufLength) { return OT_ERROR_NONE; }
 
-otError otPlatUartSend(const uint8_t *aBuf, uint16_t aBufLength)
-{
-    return OT_ERROR_NONE;
-}
+void BEE_UartTx(void) {}
 
-void BEE_UartTx(void)
-{
-}
-
-void BEE_UartRx(void)
-{
-}
+void BEE_UartRx(void) {}
 
 #endif // (ENABLE_CLI == 1 || BUILD_NCP == 1 || BUILD_RCP == 1 || ENABLE_PW_RPC == 1)
